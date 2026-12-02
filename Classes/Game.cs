@@ -16,6 +16,7 @@ namespace Game_Battleship
         public ComputerPlayer p2;
         //starting next week this will have to change
 
+        //the following two bools can be replaced with a single bool in the player class
         // Indicates whether Player 1 is controlled by the computer.
         public bool p1IsCPU;
 
@@ -42,6 +43,10 @@ namespace Game_Battleship
 
             // Creates Player 2.
             p2 = new ComputerPlayer(main, "Easy");
+
+            // Set references to each player in their opponents instance
+            p1.enemy = p2;
+            p2.enemy = p1;
 
             // Both players start as human players.
             p1IsCPU = false;
@@ -107,23 +112,8 @@ namespace Game_Battleship
                 return;
             }
 
-            // Checks whether it is Player 1's turn.
-            if (currentplayer == p1)
-            {
-                //sync the boards
-                p1.board.p2_board = p2.board.p1_board;
-
-                // Switches to Player 2.
-                currentplayer = p2;
-            }
-            else
-            {
-                //sync boards
-                p2.board.p2_board = p1.board.p1_board;
-
-                // Switches to Player 1.
-                currentplayer = p1;
-            }
+            // Switch curent player
+            currentplayer = currentplayer.enemy;
 
             // Increases the turn counter.
             num_turns++;
@@ -135,7 +125,7 @@ namespace Game_Battleship
         public void CheckWinner()
         {
             // Checks whether Player 1 has lost.
-            if (p1.board.allshipssunk(p1.board.p1_board))
+            if (p1.board.allshipssunk(p1.board.playBoard))
             {
                 // Player 2 wins.
                 winner = p2;
@@ -144,7 +134,7 @@ namespace Game_Battleship
                 gameIsOver = true;
             }
             // Checks whether Player 2 has lost.
-            else if (p2.board.allshipssunk(p2.board.p1_board))
+            else if (p2.board.allshipssunk(p2.board.playBoard))
             {
                 // Player 1 wins.
                 winner = p1;

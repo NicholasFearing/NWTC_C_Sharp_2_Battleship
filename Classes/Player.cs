@@ -22,7 +22,13 @@ namespace Game_Battleship
 
         public GameBoard board;
 
+        //this will soon be deleted in the clean-up
         public MainWindow mainContext;
+
+        //reference to opposing player instance
+        public Player enemy;
+
+        public bool isCPU = false;
 
         ///constructor
         public Player(MainWindow main)

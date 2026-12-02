@@ -266,10 +266,10 @@ namespace Game_Battleship
                 if (HitOption.IsChecked == true)
                 {
                     //fire on position
-                    game.currentplayer.Attack(row, col, game.currentplayer.board.p2_board);
+                    game.currentplayer.Attack(row, col, game.currentplayer.enemy.board.playBoard);
 
                     DisplayAttackResult(
-                        displayedPlayer, row, col, game.currentplayer.board.p2_board[row, col].isHit);
+                        displayedPlayer, row, col, game.currentplayer.enemy.board.playBoard[row, col].isHit);
                 }
                 // Miss selected
                 else if (MissOption.IsChecked == true)
@@ -308,7 +308,7 @@ namespace Game_Battleship
                     //ship was not on list
                 }
 
-                if (currentShip.PlaceShip(game.currentplayer.board.p1_board, focus, out List<int[]> positions))
+                if (currentShip.PlaceShip(game.currentplayer.enemy.board.playBoard, focus, out List<int[]> positions))
                 {
                     foreach (int[] cell in positions)
                     {
@@ -333,7 +333,8 @@ namespace Game_Battleship
             // Connect to Game.startGame()
             game.StartGame();
 
-            game.p1.board.p2_board = game.p2.board.p1_board;
+            //leaving this commented out for now; it should be fine to delete, but not before testing
+            //game.p1.board.p2_board = game.p2.board.p1_board;
 
             StatusText.Text = "Start Game selected.";
 

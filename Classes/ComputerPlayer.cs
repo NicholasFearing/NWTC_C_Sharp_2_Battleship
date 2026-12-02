@@ -25,6 +25,7 @@ namespace Game_Battleship
         {
             //constructor
             this.difficulty = difficulty;
+            this.isCPU = true;
         }
 
         //methods
@@ -52,7 +53,7 @@ namespace Game_Battleship
                 (int row, int col) startPosition = (rng.Next(0, 10), rng.Next(0, 10));
 
                 if (mainContext.game.p2.board.fleet[shipsToPlace].PlaceShip(
-                    mainContext.game.p2.board.p1_board, startPosition, out List<int[]> positions))
+                    mainContext.game.p2.board.playBoard, startPosition, out List<int[]> positions))
                 {
                     shipsToPlace--;
                 }

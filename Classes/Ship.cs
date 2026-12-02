@@ -51,36 +51,18 @@ namespace Game_Battleship
         /// 
         public void TakeHit(int[] position, Player player)
         {
-            //TODO this code is ugly and unwieldy; it works right now,
-            //but we should be able to use game.currentPlayer to clean it up,
-            //or pass the player directly
-
             //flip hit cell's isHit bool
-            if (mainContext.game.currentplayer == mainContext.game.p1)
+            //only change isHit if the cell hasn't been hit before
+            if (player.board.playBoard[position[0], position[1]].isHit == false)
             {
-                //only change isHit if the cell hasn't been hit before
-                if (mainContext.game.p2.board.p1_board[position[0], position[1]].isHit == false)
-                {
-                    mainContext.game.p2.board.p1_board[position[0], position[1]].isHit = true;
-                    //add one to the ship's number of hits taken
-                    hits++;
+                player.enemy.board.playBoard[position[0], position[1]].isHit = true;
+                //add one to the ship's number of hits taken
+                hits++;
 
-                    //check if boat is sunk
-                    IsSunk(mainContext.game.p2.board.p1_board);
-                }
+                //check if boat is sunk
+                IsSunk(player.enemy.board.playBoard);
             }
-            else
-            {
-                if (mainContext.game.p1.board.p1_board[position[0], position[1]].isHit == false)
-                {
-                    mainContext.game.p1.board.p1_board[position[0], position[1]].isHit = true;
 
-                    hits++;
-
-                    //check if boat is sunk
-                    IsSunk(mainContext.game.p1.board.p1_board);
-                }
-            }
         }
 
 
