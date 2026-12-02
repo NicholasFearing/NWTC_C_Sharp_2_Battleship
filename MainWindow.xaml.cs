@@ -238,6 +238,10 @@ namespace Game_Battleship
                 // Stop further attacks
                 Player1TopGrid.IsEnabled = false;
                 Player2TopGrid.IsEnabled = false;
+
+                //show player scores
+                ScoreboardWindow scores = new ScoreboardWindow();
+                scores.Show();
             }
         }
 

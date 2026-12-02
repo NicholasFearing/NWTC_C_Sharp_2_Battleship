@@ -154,7 +154,7 @@ public class ScoreboardData
         string? directory = Path.GetDirectoryName(filePath);
 
         // Create the directory if it does not exist.
-        if (directory != null)
+        if (directory != "")
         {
             Directory.CreateDirectory(directory);
         }

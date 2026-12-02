@@ -20,6 +20,9 @@ namespace Game_Battleship
         public MainMenuWindow()
         {
             InitializeComponent();
+
+            // Loads previously saved player statistics from scores.txt.
+            ScoreboardData.LoadScores();
         }
 
         private void MenuQuitButton_Click(object sender, RoutedEventArgs e)
@@ -59,10 +62,9 @@ namespace Game_Battleship
 
         private void ScoreboardButton_Click(object sender, RoutedEventArgs e)
         {
-            ///WIP TODO create scoreboardWindow class 
             /// to display scores in file created by ScoreboardData.cs
-            /* ScoreboardWindow scores = new ScoreboardWindow();
-            scores.Show(); */
+            ScoreboardWindow scores = new ScoreboardWindow();
+            scores.Show();
         }
     }
 }

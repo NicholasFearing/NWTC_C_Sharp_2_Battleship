@@ -52,6 +52,9 @@ namespace Game_Battleship
             position[0] = row;
             position[1] = col;
 
+            // Increases the player's total shots fired.
+            shotsFired++;
+
             //if the chosen cell has a ship on it, it is hit
             if (board[row, col].ContainsShip())
             {
