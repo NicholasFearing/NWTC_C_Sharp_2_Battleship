@@ -30,8 +30,6 @@ namespace Game_Battleship
             this.isCPU = true;
         }
 
-        //methods
-
         /*TODO public (int row, int col) ChooseAttack()
         { }*/
 

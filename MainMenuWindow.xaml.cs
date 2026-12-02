@@ -40,7 +40,9 @@ namespace Game_Battleship
             about.ShowDialog();
         }
 
-        private void MenuStartButton_Click(object sender, RoutedEventArgs e)
+
+        private void MenuStartButton_Click(
+            object sender, RoutedEventArgs e)
         {
             // Open player setup
             PlayerSetupWindow setup = new PlayerSetupWindow();
@@ -60,11 +62,5 @@ namespace Game_Battleship
             }
         }
 
-        private void ScoreboardButton_Click(object sender, RoutedEventArgs e)
-        {
-            /// to display scores in file created by ScoreboardData.cs
-            ScoreboardWindow scores = new ScoreboardWindow();
-            scores.Show();
-        }
     }
 }

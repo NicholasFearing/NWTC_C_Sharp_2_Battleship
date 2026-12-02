@@ -31,9 +31,9 @@ namespace Game_Battleship
         public bool isCPU = false;
 
         ///constructor
-        public Player(MainWindow main, String PlayerName)
+        public Player(MainWindow main, string PlayerName)
         {
-            name = PlayerName;
+            name = "PlayerName";
 
             score = 0;
             shotsFired = 0;
