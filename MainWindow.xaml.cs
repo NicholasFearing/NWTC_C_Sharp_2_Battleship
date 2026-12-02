@@ -235,6 +235,10 @@ namespace Game_Battleship
                 // Stop further attacks
                 Player1TopGrid.IsEnabled = false;
                 Player2TopGrid.IsEnabled = false;
+
+                //show player scores
+                ScoreboardWindow scores = new ScoreboardWindow();
+                scores.Show();
             }
         }
 
@@ -340,24 +344,19 @@ namespace Game_Battleship
                 Ship currentShip = new Ship(this);
 
                 //find ship in dropdown
-                if (displayedPlayer == 1)
+                foreach (Ship ship in (displayedPlayer == 1 ? game.p1 : game.p2).board.fleet)
                 {
-                    foreach (Ship ship in this.game.p1.board.fleet)
+                    if (this.ShipSelector.Text == ship.name)
                     {
-                        if (this.ShipSelector.Text == ship.name)
-                        {
-                            currentShip = ship;
-                        }
+                        currentShip = ship;
                     }
                 }
-                else
-                {
-                    //ship was not on list
-                }
 
-                if (currentShip.PlaceShip(game.currentplayer.board.p1_board, focus, out List<int[]> positions))
+                //this checks that an empty line in the dropdown
+                //isn't being placed as a ship with size = 0
+                if (currentShip.size > 0)
                 {
-                    foreach (int[] cell in positions)
+                    if (currentShip.PlaceShip(game.currentplayer.board.playBoard, focus, out List<int[]> positions))
                     {
                         SetCellColor(displayedPlayer, false, cell[0], cell[1], Brushes.Snow);
                     }
@@ -387,13 +386,47 @@ namespace Game_Battleship
                 }
 
                 StatusText.Text =
-                    "Selected: " +
-                    ((char)('A' + col)) + (row + 1);
+                        "Selected: " +
+                        ((char)('A' + col)) + (row + 1);
+            }
+        }
+
+        private void ConfirmShotButton_Click(
+            object sender, RoutedEventArgs e)
+        {
+            // Make sure a square was selected
+            if (selectedShotRow == -1 || selectedShotCol == -1)
+            {
+                return;
             }
 
-            //switch turn after each shot;
-            //this is commented out as we are not switching turns this week
-            //game.SwitchTurn();
+            // Save the selected position
+            int row = selectedShotRow;
+            int col = selectedShotCol;
+
+            // Clear the selection
+            selectedShotRow = -1;
+            selectedShotCol = -1;
+
+            ConfirmShotButton.IsEnabled = false;
+
+            // Use the team's existing attack method
+            game.currentplayer.Attack(
+                row, col, game.currentplayer.enemy.board.playBoard);
+
+            // Display the result on the attack grid
+            DisplayAttackResult(
+                displayedPlayer,
+                row,
+                col,
+                game.currentplayer.enemy.board.playBoard[row, col].isHit);
+
+            // Lock additional shots for this turn
+            shotFiredThisTurn = true;
+            ConfirmShotButton.IsEnabled = false;
+
+            //set focus for end turn button
+            EndTurnButton.Focus();
         }
 
 
@@ -457,7 +490,9 @@ namespace Game_Battleship
             // Start the game
             game.StartGame();
 
-            game.p1.board.p2_board = game.p2.board.p1_board;
+            // Show the attack boards
+            Player1AttackPanel.Visibility = Visibility.Visible;
+            Player2AttackPanel.Visibility = Visibility.Visible;
 
             // Show the attack boards
             Player1AttackPanel.Visibility = Visibility.Visible;
@@ -510,6 +545,11 @@ namespace Game_Battleship
             ShowTurnOverlay(
                 "Pass to Player " + nextPlayer,
                 nextPlayer);
+
+            //set focus for Ready button in overlay
+            ReadyButton.Focus();
+
+            game.SwitchTurn();
         }
 
         // Show the next players boards

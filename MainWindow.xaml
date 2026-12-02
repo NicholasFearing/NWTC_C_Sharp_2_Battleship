@@ -89,6 +89,16 @@
                     Click="StartButton_Click"
                     IsEnabled="False"/>
 
+            <!-- Begin the actual battle -->
+            <Button x:Name="StartButton"
+                    Content="Start Game"
+                    Width="120"
+                    Height="30"
+                    Margin="0,0,0,10"
+                    HorizontalAlignment="Left"
+                    Click="StartButton_Click"
+                    IsEnabled="False"/>
+
             <TextBlock x:Name="StatusText"
                        Text="Player 1 - Place your ships."
                        FontSize="14"
@@ -214,7 +224,7 @@
                     <!-- Player 2 Top -->
                     <StackPanel x:Name="Player2AttackPanel" Margin="5,5,5,10" Visibility="Collapsed">
 
-                        <TextBlock Text="Player 2 - Your Shots"
+                        <TextBlock Text="Player 2 - Your Attacks"
                                    FontSize="20"
                                    FontWeight="Bold"
                                    HorizontalAlignment="Center"
@@ -256,7 +266,7 @@
                     <!-- Player 2 Bottom -->
                     <StackPanel Margin="5,5,5,10">
 
-                        <TextBlock Text="Player 2 - Your Ships"
+                        <TextBlock Text="Player 2 - Your Ship Positions"
                                    FontSize="20"
                                    FontWeight="Bold"
                                    HorizontalAlignment="Center"

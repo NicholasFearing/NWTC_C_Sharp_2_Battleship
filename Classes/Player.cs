@@ -22,7 +22,13 @@ namespace Game_Battleship
 
         public GameBoard board;
 
+        //this will soon be deleted in the clean-up
         public MainWindow mainContext;
+
+        //reference to opposing player instance
+        public Player enemy;
+
+        public bool isCPU = false;
 
         ///constructor
         public Player(MainWindow main, string PlayerName)
@@ -45,6 +51,9 @@ namespace Game_Battleship
             int[] position = new int[2];
             position[0] = row;
             position[1] = col;
+
+            // Increases the player's total shots fired.
+            shotsFired++;
 
             //if the chosen cell has a ship on it, it is hit
             if (board[row, col].ContainsShip())

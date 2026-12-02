@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Printing;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
@@ -33,6 +34,9 @@ namespace Game_Battleship
 
         // Stores the winner, or null if nobody has won.
         public Player? winner;
+
+        //stores the loser, or null if game ongoing
+        public Player? loser;
 
         // Constructor: Initializes a new game.
         public Game(MainWindow main, string player1Name, string player2Name)
@@ -107,23 +111,8 @@ namespace Game_Battleship
                 return;
             }
 
-            // Checks whether it is Player 1's turn.
-            if (currentplayer == p1)
-            {
-                //sync the boards
-                p1.board.p2_board = p2.board.p1_board;
-
-                // Switches to Player 2.
-                currentplayer = p2;
-            }
-            else
-            {
-                //sync boards
-                p2.board.p2_board = p1.board.p1_board;
-
-                // Switches to Player 1.
-                currentplayer = p1;
-            }
+            // Switch curent player
+            currentplayer = currentplayer.enemy;
 
             // Increases the turn counter.
             num_turns++;
@@ -134,24 +123,52 @@ namespace Game_Battleship
         /// we will finish wiring it up in the game then
         public void CheckWinner()
         {
+            // Prevents recording the same game result more than once.
+            if (gameIsOver)
+            {
+                return;
+            }
+
             // Checks whether Player 1 has lost.
-            if (p1.board.allshipssunk(p1.board.p1_board))
+            if (p1.board.allshipssunk(p1.board.playBoard))
             {
                 // Player 2 wins.
                 winner = p2;
+                loser = p1;
 
                 // Ends the game.
                 gameIsOver = true;
             }
             // Checks whether Player 2 has lost.
-            else if (p2.board.allshipssunk(p2.board.p1_board))
+            else if (p2.board.allshipssunk(p2.board.playBoard))
             {
                 // Player 1 wins.
                 winner = p1;
-
-                // Ends the game.
-                gameIsOver = true;
+                loser = p2;
             }
+            else
+            {
+                // Neither player has lost, so the game continues.
+                return;
+            }
+
+            // Ends the game.
+            gameIsOver = true;
+
+            // Retrieves the winner's scoreboard record.
+            ScoreboardData winnerScore = ScoreboardData.GetPlayer(winner.name);
+
+            // Retrieves the loser's scoreboard record.
+            ScoreboardData loserScore = ScoreboardData.GetPlayer(loser.name);
+
+            // Records the winner's win and best game.
+            winnerScore.RecordWin(winner.shotsFired);
+
+            // Records the loser's loss.
+            loserScore.RecordLoss();
+
+            // Saves the updated player statistics to scores.txt.
+            ScoreboardData.SaveScore();
         }
     }
 }

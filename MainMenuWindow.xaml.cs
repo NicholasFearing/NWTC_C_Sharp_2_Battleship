@@ -20,6 +20,9 @@ namespace Game_Battleship
         public MainMenuWindow()
         {
             InitializeComponent();
+
+            // Loads previously saved player statistics from scores.txt.
+            ScoreboardData.LoadScores();
         }
 
         private void MenuQuitButton_Click(object sender, RoutedEventArgs e)
