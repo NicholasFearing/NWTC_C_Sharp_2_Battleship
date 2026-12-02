@@ -13,15 +13,7 @@ namespace Game_Battleship
         public Player p1;
 
         // Stores Player 2.
-        public ComputerPlayer p2;
-        //starting next week this will have to change
-
-        //the following two bools can be replaced with a single bool in the player class
-        // Indicates whether Player 1 is controlled by the computer.
-        public bool p1IsCPU;
-
-        // Indicates whether Player 2 is controlled by the computer.
-        public bool p2IsCPU;
+        public Player p2;
 
         // Counts the number of turns played.
         public int num_turns;
@@ -36,23 +28,17 @@ namespace Game_Battleship
         public Player? winner;
 
         // Constructor: Initializes a new game.
-        public Game(MainWindow main)
-        {
+            public Game(MainWindow main, string player1Name, string player2Name)
+            {
             // Creates Player 1.
-            p1 = new Player(main);
+            p1 = new Player(main, player1Name);
 
             // Creates Player 2.
-            p2 = new ComputerPlayer(main, "Easy");
+            p2 = new Player(main, player2Name);
 
             // Set references to each player in their opponents instance
             p1.enemy = p2;
             p2.enemy = p1;
-
-            // Both players start as human players.
-            p1IsCPU = false;
-            p2IsCPU = true;
-            //p2 defaulting to cpu is for this week only;
-            //TODO change this back to false and let player options/setup decide
 
             // No turns have been played.
             num_turns = 0;
@@ -90,17 +76,12 @@ namespace Game_Battleship
             p1.shotsFired = 0;
             p2.shotsFired = 0;
 
-            if (p1IsCPU)
-            {
-                //run random ship placement here
-                
-            }
-
-            if (p2IsCPU)
-            {
-                //run random ship placement here
-                p2.ChoosePosition();
-            }
+            /* This section will be fleshed out next week; it will check if
+                it needs to set ship positions still or if it's attacking, 
+                then run the appropriate logic. */
+            //if (currentplayer.isCPU)
+            //{                
+            //}
         }
 
         // Switches between Player 1 and Player 2.

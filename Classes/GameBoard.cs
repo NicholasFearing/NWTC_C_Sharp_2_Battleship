@@ -21,6 +21,8 @@ namespace Game_Battleship
         // Stores the player's board.
         public Cell[,] playBoard;
 
+        public MainWindow main;
+
         // Constructor: Creates both game boards.
         public GameBoard(MainWindow main)
         {
@@ -37,6 +39,10 @@ namespace Game_Battleship
                 new Ship(main, "Submarine", 3),
                 new Ship(main, "Patrol Boat", 2)
             };
+
+            //TODO this will be refactored out before the end of the course,
+            //but right now it's the fastest way to fix a bug
+            this.main = main;
 
             // Calls the method that initializes the board.
             initializeboard();
@@ -65,6 +71,8 @@ namespace Game_Battleship
         // Checks whether all ships in the fleet are sunk.
         public bool allshipssunk(Cell[,] playerBoard)
         {
+            Ship sunkShip = new Ship(main);
+
             // If there are no ships, the fleet is not considered sunk.
             if (fleet.Count == 0)
             {
@@ -79,6 +87,11 @@ namespace Game_Battleship
                 {
                     return false;
                 }
+            }
+
+            if (sunkShip.size > 0)
+            {
+                fleet.Remove(sunkShip);
             }
 
             // All ships in the fleet have sunk.

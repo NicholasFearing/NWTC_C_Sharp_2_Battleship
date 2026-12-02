@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Controls;
 
 namespace Game_Battleship
@@ -51,18 +52,22 @@ namespace Game_Battleship
         /// 
         public void TakeHit(int[] position, Player player)
         {
-            //flip hit cell's isHit bool
-            //only change isHit if the cell hasn't been hit before
-            if (player.board.playBoard[position[0], position[1]].isHit == false)
+            //only apply logic if cell has not already been hit
+            if (player.enemy.board.playBoard[position[0], position[1]].isHit == false)
             {
+                //flip hit cell's isHit bool
                 player.enemy.board.playBoard[position[0], position[1]].isHit = true;
-                //add one to the ship's number of hits taken
-                hits++;
 
                 //check if boat is sunk
-                IsSunk(player.enemy.board.playBoard);
-            }
+                if (this.IsSunk(player.enemy.board.playBoard))
+                {
+                    //display message "You sunk my [ship name]!"
+                    MessageBox.Show("You sunk my " + name + "!", player.enemy.name);
+                }
 
+                //add one to the ship's number of hits taken
+                hits++;
+            }
         }
 
 
@@ -88,8 +93,9 @@ namespace Game_Battleship
             //display message "You sunk the [ship name]!"
             mainContext.DisplaySunkMessage(this.name);
 
+            //TODO moved this to gameboard to fix a bug, further testing before this gets deleted
             //remove ship from fleet list
-            mainContext.game.currentplayer.board.fleet.Remove(this);
+            //mainContext.game.currentplayer.board.fleet.Remove(this);
             return true;
         }
 
@@ -213,15 +219,10 @@ namespace Game_Battleship
                 {
                     Playerboard[position[0], position[1]].ship = this;
                 }
-
-                //remove ship option from selector
-                mainContext.ShipSelector.Items.Remove(mainContext.ShipSelector.SelectedItem);
-
-                //TODO call method to update color of affected cells
             }
             else
             {
-                //ship can not be placed here; warn player the ship was not placed.
+                //TODO ship can not be placed here; warn player the ship was not placed.
             }
 
             positions = this.positions;
