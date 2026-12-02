@@ -13,14 +13,7 @@ namespace Game_Battleship
         public Player p1;
 
         // Stores Player 2.
-        public ComputerPlayer p2;
-        //starting next week this will have to change
-
-        // Indicates whether Player 1 is controlled by the computer.
-        public bool p1IsCPU;
-
-        // Indicates whether Player 2 is controlled by the computer.
-        public bool p2IsCPU;
+        public Player p2;
 
         // Counts the number of turns played.
         public int num_turns;
@@ -35,19 +28,17 @@ namespace Game_Battleship
         public Player? winner;
 
         // Constructor: Initializes a new game.
-        public Game(MainWindow main)
-        {
+            public Game(MainWindow main, string player1Name, string player2Name)
+            {
             // Creates Player 1.
-            p1 = new Player(main);
+            p1 = new Player(main, player1Name);
 
             // Creates Player 2.
-            p2 = new ComputerPlayer(main, "Easy");
+            p2 = new Player(main, player2Name);
 
-            // Both players start as human players.
-            p1IsCPU = false;
-            p2IsCPU = true;
-            //p2 defaulting to cpu is for this week only;
-            //TODO change this back to false and let player options/setup decide
+            // Set references to each player in their opponents instance
+            p1.enemy = p2;
+            p2.enemy = p1;
 
             // No turns have been played.
             num_turns = 0;
@@ -85,17 +76,12 @@ namespace Game_Battleship
             p1.shotsFired = 0;
             p2.shotsFired = 0;
 
-            if (p1IsCPU)
-            {
-                //run random ship placement here
-                
-            }
-
-            if (p2IsCPU)
-            {
-                //run random ship placement here
-                p2.ChoosePosition();
-            }
+            /* This section will be fleshed out next week; it will check if
+                it needs to set ship positions still or if it's attacking, 
+                then run the appropriate logic. */
+            //if (currentplayer.isCPU)
+            //{                
+            //}
         }
 
         // Switches between Player 1 and Player 2.
@@ -107,23 +93,8 @@ namespace Game_Battleship
                 return;
             }
 
-            // Checks whether it is Player 1's turn.
-            if (currentplayer == p1)
-            {
-                //sync the boards
-                p1.board.p2_board = p2.board.p1_board;
-
-                // Switches to Player 2.
-                currentplayer = p2;
-            }
-            else
-            {
-                //sync boards
-                p2.board.p2_board = p1.board.p1_board;
-
-                // Switches to Player 1.
-                currentplayer = p1;
-            }
+            // Switch curent player
+            currentplayer = currentplayer.enemy;
 
             // Increases the turn counter.
             num_turns++;
@@ -135,7 +106,7 @@ namespace Game_Battleship
         public void CheckWinner()
         {
             // Checks whether Player 1 has lost.
-            if (p1.board.allshipssunk(p1.board.p1_board))
+            if (p1.board.allshipssunk(p1.board.playBoard))
             {
                 // Player 2 wins.
                 winner = p2;
@@ -144,7 +115,7 @@ namespace Game_Battleship
                 gameIsOver = true;
             }
             // Checks whether Player 2 has lost.
-            else if (p2.board.allshipssunk(p2.board.p1_board))
+            else if (p2.board.allshipssunk(p2.board.playBoard))
             {
                 // Player 1 wins.
                 winner = p1;

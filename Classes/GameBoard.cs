@@ -18,20 +18,16 @@ namespace Game_Battleship
         // Stores the number of columns.
         public int columns = 10;
 
-        // Stores Player 1's board.
-        public Cell[,] p1_board;
+        // Stores the player's board.
+        public Cell[,] playBoard;
 
-        // Stores Player 2's board.
-        public Cell[,] p2_board;
+        public MainWindow main;
 
         // Constructor: Creates both game boards.
         public GameBoard(MainWindow main)
         {
-            // Creates a 10 x 10 array for Player 1.
-            p1_board = new Cell[rows, columns];
-
-            // Creates a 10 x 10 array for Player 2.
-            p2_board = new Cell[rows, columns];
+            // Creates a 10 x 10 array for the Player.
+            playBoard = new Cell[rows, columns];
 
             // Creates list to contain ships
             //      this needs to be filled in
@@ -44,7 +40,11 @@ namespace Game_Battleship
                 new Ship(main, "Patrol Boat", 2)
             };
 
-            // Calls the method that initializes both boards.
+            //TODO this will be refactored out before the end of the course,
+            //but right now it's the fastest way to fix a bug
+            this.main = main;
+
+            // Calls the method that initializes the board.
             initializeboard();
         }
 
@@ -57,11 +57,8 @@ namespace Game_Battleship
                 // Goes through every column.
                 for (int column = 0; column < columns; column++)
                 {
-                    // Creates an empty cell for Player 1.
-                    p1_board[row, column] = new Cell();
-
-                    // Creates an empty cell for Player 2.
-                    p2_board[row, column] = new Cell();
+                    // Creates an empty cell for the Player.
+                    playBoard[row, column] = new Cell();
                 }
             }
 
@@ -74,6 +71,8 @@ namespace Game_Battleship
         // Checks whether all ships in the fleet are sunk.
         public bool allshipssunk(Cell[,] playerBoard)
         {
+            Ship sunkShip = new Ship(main);
+
             // If there are no ships, the fleet is not considered sunk.
             if (fleet.Count == 0)
             {
@@ -88,6 +87,11 @@ namespace Game_Battleship
                 {
                     return false;
                 }
+            }
+
+            if (sunkShip.size > 0)
+            {
+                fleet.Remove(sunkShip);
             }
 
             // All ships in the fleet have sunk.
@@ -139,7 +143,7 @@ namespace Game_Battleship
                         newRow += i;
                     }
 
-                    if (p1_board[newRow, newColumn].ship != null)
+                    if (playBoard[newRow, newColumn].ship != null)
                     {
                         canPlace = false;
                         break;
@@ -167,7 +171,7 @@ namespace Game_Battleship
                         newRow += i;
                     }
 
-                    p1_board[newRow, newColumn].ship = ship;
+                    playBoard[newRow, newColumn].ship = ship;
 
                     ship.positions.Add(new int[] { newRow, newColumn });
                 }

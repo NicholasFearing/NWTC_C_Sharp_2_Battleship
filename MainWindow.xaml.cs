@@ -23,14 +23,33 @@ namespace Game_Battleship
         private int displayedPlayer = 1;
         private int nextDisplayedPlayer = 1;
 
+        // Stores the selected attack position
+        private int selectedShotRow = -1;
+        private int selectedShotCol = -1;
+
+        // Tracks whether the player has fired this turn
+        private bool shotFiredThisTurn = false;
+
+        // Track completed ship placements
+        private bool player1PlacementReady = false;
+        private bool player2PlacementReady = false;
+
+        //TODO these can probably be refactored out
+        //by accessing currentPlayer.Name and currentPlayer.enemy.Name
+        private string player1Name;
+        private string player2Name;
+
         //the instance of the game
         public Game game;
 
         public (int, int) focus;
 
-        public MainWindow()
+        public MainWindow(String name1, String name2)
         {
             InitializeComponent();
+
+            player1Name = name1;
+            player2Name = name2;
 
             CreateLabels();
 
@@ -258,34 +277,64 @@ namespace Game_Battleship
 
             this.focus = (row, col);
 
-            // Check whether the top attack board was clicked
+            // Do not allow a previously fired square to be selected
+            if (button.Background == Brushes.Red ||
+                button.Background == Brushes.Gray)
+            {
+                StatusText.Text = "You already fired at this square.";
+                return;
+            }
+
+
+            // Select an attack position on the top board
             if (board == Player1TopGrid ||
                 board == Player2TopGrid)
             {
-                // Hit selected
-                if (HitOption.IsChecked == true)
+                // Prevent more than one shot per turn
+                if (shotFiredThisTurn)
                 {
-                    //fire on position
-                    game.currentplayer.Attack(row, col, game.currentplayer.board.p2_board);
+                    StatusText.Text = "You have already fired this turn.";
+                    return;
+                }
 
-                    DisplayAttackResult(
-                        displayedPlayer, row, col, game.currentplayer.board.p2_board[row, col].isHit);
-                }
-                // Miss selected
-                else if (MissOption.IsChecked == true)
+                // Do not allow shots after the game ends
+                if (game.gameIsOver)
                 {
-                    DisplayAttackResult(
-                        displayedPlayer, row, col, false);
+                    return;
                 }
-                // Back to Blue selected
-                else if (ResetOption.IsChecked == true)
+
+                // Restore the previous selected square to blue
+                if (selectedShotRow != -1 && selectedShotCol != -1)
                 {
                     SetCellColor(
-                        displayedPlayer, true, row, col,
+                        displayedPlayer,
+                        true,
+                        selectedShotRow,
+                        selectedShotCol,
                         Brushes.DodgerBlue);
-
-                    StatusText.Text = "Shot marker cleared.";
                 }
+
+                // Save the newly selected square
+                selectedShotRow = row;
+                selectedShotCol = col;
+
+                // Highlight the selected square yellow
+                SetCellColor(
+                    displayedPlayer,
+                    true,
+                    row,
+                    col,
+                    Brushes.Gold);
+
+                // Enable Confirm Shot and set focus
+                ConfirmShotButton.IsEnabled = true;
+                ConfirmShotButton.Focus();
+
+
+                StatusText.Text =
+                    "Selected " +
+                    ((char)('A' + col)) + (row + 1) +
+                    ". Click Confirm Shot to fire.";
             }
             else
             {
@@ -293,51 +342,155 @@ namespace Game_Battleship
                 Ship currentShip = new Ship(this);
 
                 //find ship in dropdown
-                if (displayedPlayer == 1)
+                foreach (Ship ship in (displayedPlayer == 1 ? game.p1 : game.p2).board.fleet)
                 {
-                    foreach (Ship ship in this.game.p1.board.fleet)
+                    if (this.ShipSelector.Text == ship.name)
                     {
-                        if (this.ShipSelector.Text == ship.name)
-                        {
-                            currentShip = ship;
-                        }
+                        currentShip = ship;
                     }
                 }
-                else
-                {
-                    //ship was not on list
-                }
 
-                if (currentShip.PlaceShip(game.currentplayer.board.p1_board, focus, out List<int[]> positions))
+                //this checks that an empty line in the dropdown
+                //isn't being placed as a ship with size = 0
+                if (currentShip.size > 0)
                 {
-                    foreach (int[] cell in positions)
+                    if (currentShip.PlaceShip(game.currentplayer.board.playBoard, focus, out List<int[]> positions))
                     {
-                        SetCellColor(1, false, cell[0], cell[1], Brushes.Snow);
-                    } 
+                        foreach (int[] cell in positions)
+                        {
+                            SetCellColor(displayedPlayer, false, cell[0], cell[1], Brushes.Snow);
+                        }
+
+                        //remove ship option from selector
+                        ShipSelector.Items.Remove(ShipSelector.SelectedItem);
+
+                        //TODO this is a nice to have, but at the moment it's broken
+                        //advance ship selector index to next available item
+                        ShipSelector.SelectedIndex = (ShipSelector.Items.Count - 1);
+
+                        // Count successfully placed ships
+                        if (displayedPlayer == 1)
+                        {
+                            player1ShipsPlaced++;
+
+                            if (player1ShipsPlaced >= 5)
+                            {
+                                player1PlacementReady = true;
+
+                                ShipSelector.Items.Clear();
+
+                                foreach (Ship ship in game.p2.board.fleet)
+                                { ShipSelector.Items.Add(ship.name); }
+
+                                ShipSelector.SelectedIndex = 0;
+
+                                game.currentplayer = game.p2;
+
+                                ShowTurnOverlay("Pass to Player 2.", 2);
+                            }
+                        }
+                        else
+                        {
+                            player2ShipsPlaced++;
+
+                            if (player2ShipsPlaced >= 5)
+                            {
+                                player2PlacementReady = true;
+                            }
+                        }
+
+                        // Update the Start Battle button
+                        UpdateStartButton();
+                    }
                 }
 
                 StatusText.Text =
-                    "Selected: " +
-                    ((char)('A' + col)) + (row + 1);
+                        "Selected: " +
+                        ((char)('A' + col)) + (row + 1);
+            }
+        }
+
+        private void ConfirmShotButton_Click(
+            object sender, RoutedEventArgs e)
+        {
+            // Make sure a square was selected
+            if (selectedShotRow == -1 || selectedShotCol == -1)
+            {
+                return;
             }
 
-            //switch turn after each shot;
-            //this is commented out as we are not switching turns this week
-            //game.SwitchTurn();
+            // Save the selected position
+            int row = selectedShotRow;
+            int col = selectedShotCol;
+
+            // Clear the selection
+            selectedShotRow = -1;
+            selectedShotCol = -1;
+
+            ConfirmShotButton.IsEnabled = false;
+
+            // Use the team's existing attack method
+            game.currentplayer.Attack(
+                row, col, game.currentplayer.enemy.board.playBoard);
+
+            // Display the result on the attack grid
+            DisplayAttackResult(
+                displayedPlayer,
+                row,
+                col,
+                game.currentplayer.enemy.board.playBoard[row, col].isHit);
+
+            // Lock additional shots for this turn
+            shotFiredThisTurn = true;
+            ConfirmShotButton.IsEnabled = false;
+
+            //set focus for end turn button
+            EndTurnButton.Focus();
         }
+
+
+        // Check whether both players have placed their ships
+        private void UpdateStartButton()
+        {
+            StartButton.IsEnabled = player1PlacementReady && player2PlacementReady;
+        }
+
+        // Count successful ship placements
+        private int player1ShipsPlaced = 0;
+        private int player2ShipsPlaced = 0;
 
         // Start game button
         private void StartButton_Click(
             object sender, RoutedEventArgs e)
         {
-            // Connect to Game.startGame()
+            //shows when player 2 finishes placing their ships
+            ShowTurnOverlay("All ships placed. Pass to Player 1 to start.", 1);
+
+            // Start the game
             game.StartGame();
 
-            game.p1.board.p2_board = game.p2.board.p1_board;
+            // Show the attack boards
+            Player1AttackPanel.Visibility = Visibility.Visible;
+            Player2AttackPanel.Visibility = Visibility.Visible;
 
-            StatusText.Text = "Start Game selected.";
+            // Allow players to select targets
+            Player1TopGrid.IsEnabled = true;
+            Player2TopGrid.IsEnabled = true;
 
-            StartButton.IsEnabled = false;
+            // Hide ship placement controls
+            ShipPlacementControls.Visibility = Visibility.Collapsed;
+
+            // Show the Confirm Shot button
+            ConfirmShotButton.Visibility = Visibility.Visible;
+            ConfirmShotButton.IsEnabled = false;
+
+            // Hide Start Battle
+            StartButton.Visibility = Visibility.Collapsed;
+
+            StatusText.Text = "Select a square on the Target Grid.";
+
+            // Show End Turn during gameplay
+            EndTurnButton.Visibility = Visibility.Visible;
         }
 
         // Show the turn switching screen
@@ -366,12 +519,25 @@ namespace Game_Battleship
             ShowTurnOverlay(
                 "Pass to Player " + nextPlayer,
                 nextPlayer);
+
+            //set focus for Ready button in overlay
+            ReadyButton.Focus();
+
+            game.SwitchTurn();
         }
 
         // Show the next players boards
         public void RevealBoards()
         {
             ShowPlayerBoards(nextDisplayedPlayer);
+
+            // Allow the next player to fire
+            shotFiredThisTurn = false;
+
+            // Clear the previous player's shot selection
+            selectedShotRow = -1;
+            selectedShotCol = -1;
+            ConfirmShotButton.IsEnabled = false;
 
             TurnOverlay.Visibility = Visibility.Collapsed;
             TopControls.IsEnabled = true;
@@ -418,7 +584,7 @@ namespace Game_Battleship
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            game = new Game(this);
+            game = new Game(this, player1Name, player2Name);
         }
     }
 }
