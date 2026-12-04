@@ -46,14 +46,17 @@ namespace Game_Battleship
 
         public void ChoosePosition()
         {
+            //TODO made minor updates to make this work again, but it needs to be tested
+            //and a vertical/horizontal random choice needs to be added either here
+            //or inside of PlaceShip()
             int shipsToPlace = 4;
 
             while (shipsToPlace >= 0)
             {
                 (int row, int col) startPosition = (rng.Next(0, 10), rng.Next(0, 10));
 
-                if (mainContext.game.p2.board.fleet[shipsToPlace].PlaceShip(
-                    mainContext.game.p2.board.playBoard, startPosition, out List<int[]> positions))
+                if (this.board.fleet[shipsToPlace].PlaceShip(
+                    this.board.playBoard, startPosition, out List<int[]> positions))
                 {
                     shipsToPlace--;
                 }
