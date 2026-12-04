@@ -15,13 +15,6 @@ namespace Game_Battleship
 
         // Stores Player 2.
         public Player p2;
-        //starting next week this will have to change
-
-        // Indicates whether Player 1 is controlled by the computer.
-        public bool p1IsCPU;
-
-        // Indicates whether Player 2 is controlled by the computer.
-        public bool p2IsCPU;
 
         // Counts the number of turns played.
         public int num_turns;
@@ -47,9 +40,9 @@ namespace Game_Battleship
             // Creates Player 2.
             p2 = new Player(main, player2Name);
 
-            // Both players are human.
-            p1IsCPU = false;
-            p2IsCPU = false;
+            // Set references to each player in their opponents instance
+            p1.enemy = p2;
+            p2.enemy = p1;
 
             // No turns have been played.
             num_turns = 0;
@@ -87,19 +80,12 @@ namespace Game_Battleship
             p1.shotsFired = 0;
             p2.shotsFired = 0;
 
-            /*
-            if (p1IsCPU)
-            {
-                //run random ship placement here
-                
-            }
-
-            if (p2IsCPU)
-            {
-                //run random ship placement here
-                p2.ChoosePosition();
-            }
-            */
+            /* This section will be fleshed out next week; it will check if
+                it needs to set ship positions still or if it's attacking, 
+                then run the appropriate logic. */
+            //if (currentplayer.isCPU)
+            //{                
+            //}
         }
 
         // Switches between Player 1 and Player 2.

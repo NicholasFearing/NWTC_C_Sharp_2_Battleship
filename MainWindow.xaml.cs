@@ -1,3 +1,4 @@
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -33,6 +34,8 @@ namespace Game_Battleship
         private bool player1PlacementReady = false;
         private bool player2PlacementReady = false;
 
+        //TODO these can probably be refactored out
+        //by accessing currentPlayer.Name and currentPlayer.enemy.Name
         private string player1Name;
         private string player2Name;
 
@@ -41,7 +44,7 @@ namespace Game_Battleship
 
         public (int, int) focus;
 
-        public MainWindow(string name1, string name2)
+        public MainWindow(String name1, String name2)
         {
             InitializeComponent();
 
@@ -304,7 +307,6 @@ namespace Game_Battleship
                     return;
                 }
 
-
                 // Restore the previous selected square to blue
                 if (selectedShotRow != -1 && selectedShotCol != -1)
                 {
@@ -328,8 +330,9 @@ namespace Game_Battleship
                     col,
                     Brushes.Gold);
 
-                // Enable Confirm Shot
+                // Enable Confirm Shot and set focus
                 ConfirmShotButton.IsEnabled = true;
+                ConfirmShotButton.Focus();
 
 
                 StatusText.Text =
@@ -337,7 +340,6 @@ namespace Game_Battleship
                     ((char)('A' + col)) + (row + 1) +
                     ". Click Confirm Shot to fire.";
             }
-
             else
             {
                 // Bottom board is for ship placement
@@ -358,31 +360,52 @@ namespace Game_Battleship
                 {
                     if (currentShip.PlaceShip(game.currentplayer.board.playBoard, focus, out List<int[]> positions))
                     {
-                        SetCellColor(displayedPlayer, false, cell[0], cell[1], Brushes.Snow);
-                    }
-
-                    // Count successfully placed ships
-                    if (displayedPlayer == 1)
-                    {
-                        player1ShipsPlaced++;
-
-                        if (player1ShipsPlaced >= 5)
+                        foreach (int[] cell in positions)
                         {
-                            player1PlacementReady = true;
+                            SetCellColor(displayedPlayer, false, cell[0], cell[1], Brushes.Snow);
                         }
-                    }
-                    else
-                    {
-                        player2ShipsPlaced++;
 
-                        if (player2ShipsPlaced >= 5)
+                        //remove ship option from selector
+                        ShipSelector.Items.Remove(ShipSelector.SelectedItem);
+
+                        //TODO this is a nice to have, but at the moment it's broken
+                        //advance ship selector index to next available item
+                        ShipSelector.SelectedIndex = (ShipSelector.Items.Count - 1);
+
+                        // Count successfully placed ships
+                        if (displayedPlayer == 1)
                         {
-                            player2PlacementReady = true;
-                        }
-                    }
+                            player1ShipsPlaced++;
 
-                    // Update the Start Battle button
-                    UpdateStartButton();
+                            if (player1ShipsPlaced >= 5)
+                            {
+                                player1PlacementReady = true;
+
+                                ShipSelector.Items.Clear();
+
+                                foreach (Ship ship in game.p2.board.fleet)
+                                { ShipSelector.Items.Add(ship.name); }
+
+                                ShipSelector.SelectedIndex = 0;
+
+                                game.currentplayer = game.p2;
+
+                                ShowTurnOverlay("Pass to Player 2.", 2);
+                            }
+                        }
+                        else
+                        {
+                            player2ShipsPlaced++;
+
+                            if (player2ShipsPlaced >= 5)
+                            {
+                                player2PlacementReady = true;
+                            }
+                        }
+
+                        // Update the Start Battle button
+                        UpdateStartButton();
+                    }
                 }
 
                 StatusText.Text =
@@ -430,69 +453,25 @@ namespace Game_Battleship
         }
 
 
-        private void ConfirmShotButton_Click(
-            object sender, RoutedEventArgs e)
-        {
-            // Make sure a square was selected
-            if (selectedShotRow == -1 || selectedShotCol == -1)
-            {
-                return;
-            }
-
-            // Save the selected position
-            int row = selectedShotRow;
-            int col = selectedShotCol;
-
-            // Clear the selection
-            selectedShotRow = -1;
-            selectedShotCol = -1;
-
-            ConfirmShotButton.IsEnabled = false;
-
-            // Use the team's existing attack method
-            game.currentplayer.Attack(
-                row, col, game.currentplayer.board.p2_board);
-
-            // Display the result on the attack grid
-            DisplayAttackResult(
-                displayedPlayer,
-                row,
-                col,
-                game.currentplayer.board.p2_board[row, col].isHit);
-
-            // Lock additional shots for this turn
-            shotFiredThisTurn = true;
-            ConfirmShotButton.IsEnabled = false;
-        }
-
-
         // Check whether both players have placed their ships
         private void UpdateStartButton()
         {
-            // TEMPORARY: Only require Player 1's ships
-            // TODO: Require both players before final submission
-
-            StartButton.IsEnabled =
-                player1PlacementReady;
-
-            // && player2PlacementReady
+            StartButton.IsEnabled = player1PlacementReady && player2PlacementReady;
         }
 
         // Count successful ship placements
         private int player1ShipsPlaced = 0;
         private int player2ShipsPlaced = 0;
-        
 
         // Start game button
         private void StartButton_Click(
             object sender, RoutedEventArgs e)
         {
+            //shows when player 2 finishes placing their ships
+            ShowTurnOverlay("All ships placed. Pass to Player 1 to start.", 1);
+
             // Start the game
             game.StartGame();
-
-            // Show the attack boards
-            Player1AttackPanel.Visibility = Visibility.Visible;
-            Player2AttackPanel.Visibility = Visibility.Visible;
 
             // Show the attack boards
             Player1AttackPanel.Visibility = Visibility.Visible;
@@ -517,7 +496,6 @@ namespace Game_Battleship
             // Show End Turn during gameplay
             EndTurnButton.Visibility = Visibility.Visible;
         }
-
 
         // Show the turn switching screen
         public void ShowTurnOverlay(

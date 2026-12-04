@@ -59,4 +59,3 @@ namespace Game_Battleship
         }
     }
 }
-
