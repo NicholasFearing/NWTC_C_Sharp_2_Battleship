@@ -24,12 +24,53 @@ namespace Game_Battleship
         public PlayerSetupWindow()
         {
             InitializeComponent();
+
+            // Set the difficulty options
+            string[] difficulties = { "Easy", "Hard" };
+            Player1DifficultyComboBox.ItemsSource = difficulties;
+            Player2DifficultyComboBox.ItemsSource = difficulties;
+            Player1DifficultyComboBox.SelectedIndex = 0;
+            Player2DifficultyComboBox.SelectedIndex = 0;
+
+            Player1TypeComboBox.SelectionChanged += PlayerType_SelectionChanged;
+            Player2TypeComboBox.SelectionChanged += PlayerType_SelectionChanged;
+        }
+
+        private void PlayerType_SelectionChanged(
+            object sender, SelectionChangedEventArgs e)
+        {
+            ShowPlayerFields(
+                Player1ComputerOption.IsSelected, Player1NamePanel, Player1DifficultyPanel);
+            ShowPlayerFields(
+                Player2ComputerOption.IsSelected, Player2NamePanel, Player2DifficultyPanel);
+        }
+
+        private void ShowPlayerFields(
+            bool isComputer, StackPanel namePanel, StackPanel difficultyPanel)
+        {
+            // Show the difficulty dropdown if the player is a computer
+            if (isComputer)
+            {
+                namePanel.Visibility = Visibility.Collapsed;
+                difficultyPanel.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                namePanel.Visibility = Visibility.Visible;
+                difficultyPanel.Visibility = Visibility.Collapsed;
+            }
         }
 
         // Validate names and continue
         private void ContinueButton_Click(
             object sender, RoutedEventArgs e)
         {
+            if (Player1ComputerOption.IsSelected || Player2ComputerOption.IsSelected)
+            {
+                MessageBox.Show(this, "CPU mode is not ready yet.", "Player Setup");
+                return;
+            }
+
             string name1 = Player1NameTextBox.Text.Trim();
             string name2 = Player2NameTextBox.Text.Trim();
 
