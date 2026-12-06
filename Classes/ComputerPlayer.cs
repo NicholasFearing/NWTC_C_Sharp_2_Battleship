@@ -82,7 +82,7 @@ public void SortHuntList()
     double centerCol = 4.5;
 
     // Sorts the hunt list by comparing two positions.
-    huntList.Sort((positionA, positionB) =>
+    HuntList.Sort((positionA, positionB) =>
     {
         // Calculates the squared distance of position A
         // from the center of the board.

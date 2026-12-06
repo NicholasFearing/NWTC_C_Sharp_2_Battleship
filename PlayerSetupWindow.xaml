@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:Game_Battleship"
         mc:Ignorable="d"
         Title="Battleship - Player Setup"
-        Height="350"
+        SizeToContent="Height"
         Width="430"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
@@ -24,26 +24,80 @@
                    Margin="0,0,0,25"/>
 
         <!-- Player 1 -->
-        <TextBlock Text="Player 1 Name"
+        <TextBlock Text="Player 1 Type"
                    Foreground="White"
                    Margin="0,0,0,5"/>
 
-        <TextBox x:Name="Player1NameTextBox"
-                 Height="35"
-                 FontSize="16"
-                 MaxLength="20"
-                 Margin="0,0,0,15"/>
+        <ComboBox x:Name="Player1TypeComboBox"
+                  SelectedIndex="0"
+                  Height="35"
+                  FontSize="16"
+                  Margin="0,0,0,10">
+            <ComboBoxItem Content="Human"/>
+            <ComboBoxItem x:Name="Player1ComputerOption" Content="Computer"/>
+        </ComboBox>
+
+        <StackPanel x:Name="Player1NamePanel" Margin="0,0,0,15">
+            <TextBlock Text="Player 1 Name"
+                       Foreground="White"
+                       Margin="0,0,0,5"/>
+
+            <TextBox x:Name="Player1NameTextBox"
+                     Height="35"
+                     FontSize="16"
+                     MaxLength="20"/>
+        </StackPanel>
+
+        <StackPanel x:Name="Player1DifficultyPanel"
+                    Visibility="Collapsed"
+                    Margin="0,0,0,15">
+            <TextBlock Text="Player 1 Difficulty"
+                       Foreground="White"
+                       Margin="0,0,0,5"/>
+
+            <ComboBox x:Name="Player1DifficultyComboBox"
+                      IsSynchronizedWithCurrentItem="False"
+                      Height="35"
+                      FontSize="16"/>
+        </StackPanel>
 
         <!-- Player 2 -->
-        <TextBlock Text="Player 2 Name"
+        <TextBlock Text="Player 2 Type"
                    Foreground="White"
                    Margin="0,0,0,5"/>
 
-        <TextBox x:Name="Player2NameTextBox"
-                 Height="35"
-                 FontSize="16"
-                 MaxLength="20"
-                 Margin="0,0,0,20"/>
+        <ComboBox x:Name="Player2TypeComboBox"
+                  SelectedIndex="0"
+                  Height="35"
+                  FontSize="16"
+                  Margin="0,0,0,10">
+            <ComboBoxItem Content="Human"/>
+            <ComboBoxItem x:Name="Player2ComputerOption" Content="Computer"/>
+        </ComboBox>
+
+        <StackPanel x:Name="Player2NamePanel" Margin="0,0,0,20">
+            <TextBlock Text="Player 2 Name"
+                       Foreground="White"
+                       Margin="0,0,0,5"/>
+
+            <TextBox x:Name="Player2NameTextBox"
+                     Height="35"
+                     FontSize="16"
+                     MaxLength="20"/>
+        </StackPanel>
+
+        <StackPanel x:Name="Player2DifficultyPanel"
+                    Visibility="Collapsed"
+                    Margin="0,0,0,20">
+            <TextBlock Text="Player 2 Difficulty"
+                       Foreground="White"
+                       Margin="0,0,0,5"/>
+
+            <ComboBox x:Name="Player2DifficultyComboBox"
+                      IsSynchronizedWithCurrentItem="False"
+                      Height="35"
+                      FontSize="16"/>
+        </StackPanel>
 
         <!-- Buttons -->
         <StackPanel Orientation="Horizontal"

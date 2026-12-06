@@ -194,55 +194,48 @@ namespace Game_Battleship
             int col,
             bool isHit)
         {
-            // Check if the attack was a hit
-            if (isHit)
-            {
-                SetCellColor(
-                    playerNumber, true, row, col, Brushes.Red);
+            SetCellColor(
+                playerNumber, true, row, col, isHit ? Brushes.Red : Brushes.Gray);
 
-                StatusText.Text = "HIT!";
-            }
-            else
-            {
-                SetCellColor(
-                    playerNumber, true, row, col, Brushes.Gray);
-
-                StatusText.Text = "MISS!";
-            }
+            AttackResultText.Foreground = isHit ? Brushes.DarkRed : Brushes.DarkSlateGray;
+            AttackResultText.Text = isHit ? "HIT!" : "MISS!";
         }
 
-        // Announce when a ship has been sunk
         public void DisplaySunkMessage(string shipName)
         {
-            StatusText.Text = "You sunk the " + shipName + "!";
+            // Ship shows the sinking popup.
         }
 
         // Announce the winner and end the game
         public void DisplayWinner()
         {
-            if (game.gameIsOver == true)
+            if (!game.gameIsOver)
             {
-                string winningPlayer = "Player 2";
-
-                if (game.winner == game.p1)
-                {
-                    winningPlayer = "Player 1";
-                }
-
-                StatusText.Text = winningPlayer + " Wins!";
-
-                MessageBox.Show(
-                    winningPlayer + " Wins!",
-                    "Game Over");
-
-                // Stop further attacks
-                Player1TopGrid.IsEnabled = false;
-                Player2TopGrid.IsEnabled = false;
-
-                //show player scores
-                ScoreboardWindow scores = new ScoreboardWindow();
-                scores.Show();
+                return;
             }
+
+            string winningPlayer = game.winner == game.p1 ? player1Name : player2Name;
+            WinnerText.Text = winningPlayer + " wins!";
+            GameOverControls.Visibility = Visibility.Visible;
+            StatusText.Visibility = Visibility.Collapsed;
+
+            // Show both players' completed boards
+            TurnOverlay.Visibility = Visibility.Collapsed;
+            BoardsContainer.Visibility = Visibility.Visible;
+            TopControls.IsEnabled = true;
+            Grid.SetColumnSpan(Player1BoardsPanel, 1);
+            Grid.SetColumnSpan(Player2BoardsPanel, 1);
+            Grid.SetColumn(Player2BoardsPanel, 1);
+            Player1BoardsPanel.Visibility = Visibility.Visible;
+            Player2BoardsPanel.Visibility = Visibility.Visible;
+
+            // Keep shot colors visible while blocking board input
+            BoardsContainer.IsHitTestVisible = false;
+            KeyboardNavigation.SetTabNavigation(BoardsContainer, KeyboardNavigationMode.None);
+            ConfirmShotButton.IsEnabled = false;
+            ConfirmShotButton.Visibility = Visibility.Collapsed;
+            EndTurnButton.Visibility = Visibility.Collapsed;
+            NewGameButton.Focus();
         }
 
         // Display only one players boards
@@ -271,6 +264,11 @@ namespace Game_Battleship
         private void Cell_Click(
             object sender, RoutedEventArgs e)
         {
+            if (game == null || game.gameIsOver || TurnOverlay.Visibility == Visibility.Visible)
+            {
+                return;
+            }
+
             Button button = (Button)sender;
 
             var (row, col) =
@@ -279,31 +277,29 @@ namespace Game_Battleship
             UniformGrid board =
                 (UniformGrid)button.Parent;
 
-            this.focus = (row, col);
+            bool isTargetGrid = board == Player1TopGrid || board == Player2TopGrid;
 
-            // Do not allow a previously fired square to be selected
-            if (button.Background == Brushes.Red ||
-                button.Background == Brushes.Gray)
+            // Only use the Fleet Grid during placement
+            if (!isTargetGrid && ShipPlacementControls.Visibility != Visibility.Visible)
             {
-                StatusText.Text = "You already fired at this square.";
                 return;
             }
 
+            this.focus = (row, col);
 
             // Select an attack position on the top board
-            if (board == Player1TopGrid ||
-                board == Player2TopGrid)
+            if (isTargetGrid)
             {
+                if (button.Background == Brushes.Red || button.Background == Brushes.Gray)
+                {
+                    StatusText.Text = "You already fired at this square.";
+                    return;
+                }
+
                 // Prevent more than one shot per turn
                 if (shotFiredThisTurn)
                 {
                     StatusText.Text = "You have already fired this turn.";
-                    return;
-                }
-
-                // Do not allow shots after the game ends
-                if (game.gameIsOver)
-                {
                     return;
                 }
 
@@ -365,12 +361,14 @@ namespace Game_Battleship
                             SetCellColor(displayedPlayer, false, cell[0], cell[1], Brushes.Snow);
                         }
 
-                        //remove ship option from selector
-                        ShipSelector.Items.Remove(ShipSelector.SelectedItem);
+                        // Remove the placed ship and select the next one
+                        int placedShipIndex = ShipSelector.SelectedIndex;
+                        ShipSelector.Items.RemoveAt(placedShipIndex);
 
-                        //TODO this is a nice to have, but at the moment it's broken
-                        //advance ship selector index to next available item
-                        ShipSelector.SelectedIndex = (ShipSelector.Items.Count - 1);
+                        if (ShipSelector.Items.Count > 0)
+                        {
+                            ShipSelector.SelectedIndex = placedShipIndex % ShipSelector.Items.Count;
+                        }
 
                         // Count successfully placed ships
                         if (displayedPlayer == 1)
@@ -418,7 +416,8 @@ namespace Game_Battleship
             object sender, RoutedEventArgs e)
         {
             // Make sure a square was selected
-            if (selectedShotRow == -1 || selectedShotCol == -1)
+            if (game.gameIsOver || TurnOverlay.Visibility == Visibility.Visible ||
+                selectedShotRow == -1 || selectedShotCol == -1)
             {
                 return;
             }
@@ -434,22 +433,28 @@ namespace Game_Battleship
             ConfirmShotButton.IsEnabled = false;
 
             // Use the team's existing attack method
-            game.currentplayer.Attack(
-                row, col, game.currentplayer.enemy.board.playBoard);
+            Player defender = game.currentplayer.enemy;
+            Cell[,] targetBoard = defender.board.playBoard;
+            game.currentplayer.Attack(row, col, targetBoard);
 
-            // Display the result on the attack grid
-            DisplayAttackResult(
-                displayedPlayer,
-                row,
-                col,
-                game.currentplayer.enemy.board.playBoard[row, col].isHit);
+            // Show the shot on the Target Grid and any damage on the Fleet Grid
+            bool isHit = targetBoard[row, col].isHit;
+            DisplayAttackResult(displayedPlayer, row, col, isHit);
+
+            if (isHit)
+            {
+                int defenderNumber = defender == game.p1 ? 1 : 2;
+                SetCellColor(defenderNumber, false, row, col, Brushes.Red);
+            }
 
             // Lock additional shots for this turn
             shotFiredThisTurn = true;
             ConfirmShotButton.IsEnabled = false;
 
-            //set focus for end turn button
-            EndTurnButton.Focus();
+            if (!game.gameIsOver)
+            {
+                EndTurnButton.Focus();
+            }
         }
 
 
@@ -476,6 +481,7 @@ namespace Game_Battleship
             // Show the attack boards
             Player1AttackPanel.Visibility = Visibility.Visible;
             Player2AttackPanel.Visibility = Visibility.Visible;
+            AttackResultText.Visibility = Visibility.Visible;
 
             // Allow players to select targets
             Player1TopGrid.IsEnabled = true;
@@ -483,6 +489,10 @@ namespace Game_Battleship
 
             // Hide ship placement controls
             ShipPlacementControls.Visibility = Visibility.Collapsed;
+            Player1BottomGrid.IsHitTestVisible = false;
+            Player2BottomGrid.IsHitTestVisible = false;
+            KeyboardNavigation.SetTabNavigation(Player1BottomGrid, KeyboardNavigationMode.None);
+            KeyboardNavigation.SetTabNavigation(Player2BottomGrid, KeyboardNavigationMode.None);
 
             // Show the Confirm Shot button
             ConfirmShotButton.Visibility = Visibility.Visible;
@@ -506,17 +516,30 @@ namespace Game_Battleship
 
             nextDisplayedPlayer = nextPlayer;
 
+            // Clear the old selection before hiding the boards
+            if (selectedShotRow != -1 && selectedShotCol != -1)
+            {
+                SetCellColor(displayedPlayer, true, selectedShotRow, selectedShotCol, Brushes.DodgerBlue);
+            }
+
             TurnMessage.Text = message;
             TopControls.IsEnabled = false;
+            BoardsContainer.Visibility = Visibility.Hidden;
+            AttackResultText.Text = "";
 
             TurnOverlay.Visibility = Visibility.Visible;
+            ReadyButton.Focus();
         }
 
         // End turn button
         private void EndTurnButton_Click(
             object sender, RoutedEventArgs e)
         {
-            // UI demo only, not Game.switchTurn()
+            if (game.gameIsOver || TurnOverlay.Visibility == Visibility.Visible)
+            {
+                return;
+            }
+
             int nextPlayer =
                 displayedPlayer == 1 ? 2 : 1;
 
@@ -524,15 +547,17 @@ namespace Game_Battleship
                 "Pass to Player " + nextPlayer,
                 nextPlayer);
 
-            //set focus for Ready button in overlay
-            ReadyButton.Focus();
-
             game.SwitchTurn();
         }
 
         // Show the next players boards
         public void RevealBoards()
         {
+            if (game.gameIsOver || TurnOverlay.Visibility != Visibility.Visible)
+            {
+                return;
+            }
+
             ShowPlayerBoards(nextDisplayedPlayer);
 
             // Allow the next player to fire
@@ -544,6 +569,7 @@ namespace Game_Battleship
             ConfirmShotButton.IsEnabled = false;
 
             TurnOverlay.Visibility = Visibility.Collapsed;
+            BoardsContainer.Visibility = Visibility.Visible;
             TopControls.IsEnabled = true;
         }
 
@@ -551,9 +577,6 @@ namespace Game_Battleship
         private void ReadyButton_Click(
             object sender, RoutedEventArgs e)
         {
-            // For now this switches the visible UI
-            // Team game logic will manage actual turns
-
             RevealBoards();
         }
 
@@ -561,12 +584,33 @@ namespace Game_Battleship
         private void ReturnToMenu_Click(
             object sender, RoutedEventArgs e)
         {
-            MainMenuWindow menu = new MainMenuWindow();
+            OpenWindow(new MainMenuWindow());
+        }
 
-            Application.Current.MainWindow = menu;
-            menu.Show();
+        private void NewGame_Click(object sender, RoutedEventArgs e)
+        {
+            PlayerSetupWindow setup = new PlayerSetupWindow();
+            setup.Owner = this;
+
+            if (setup.ShowDialog() == true)
+            {
+                OpenWindow(new MainWindow(setup.Player1Name, setup.Player2Name));
+            }
+        }
+
+        private void OpenWindow(Window window)
+        {
+            Application.Current.MainWindow = window;
+            window.Show();
 
             Close();
+        }
+
+        private void ShowScoreboard_Click(object sender, RoutedEventArgs e)
+        {
+            ScoreboardWindow scores = new ScoreboardWindow();
+            scores.Owner = this;
+            scores.Show();
         }
 
         // Quit game
