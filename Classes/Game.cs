@@ -32,15 +32,20 @@ namespace Game_Battleship
         public Player? loser;
 
         // Constructor: Initializes a new game.
-        public Game(MainWindow main, string player1Name, string player2Name)
+        public Game(MainWindow main, string player1Name, string player2Name,
+            string player1Difficulty, string player2Difficulty)
         {
-            // Creates Player 1.
-            p1 = new Player(main, player1Name);
+            // Create player 1
+            p1 = player1Difficulty == null
+                ? new Player(main, player1Name)
+                : new ComputerPlayer(main, player1Difficulty);
 
-            // Creates Player 2.
-            p2 = new Player(main, player2Name);
+            // Create player 2
+            p2 = player2Difficulty == null
+                ? new Player(main, player2Name)
+                : new ComputerPlayer(main, player2Difficulty);
 
-            // Set references to each player in their opponents instance
+            // Set each player's opponent
             p1.enemy = p2;
             p2.enemy = p1;
 

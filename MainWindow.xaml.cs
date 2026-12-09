@@ -38,18 +38,22 @@ namespace Game_Battleship
         //by accessing currentPlayer.Name and currentPlayer.enemy.Name
         private string player1Name;
         private string player2Name;
+        private readonly string player1Difficulty;
+        private readonly string player2Difficulty;
 
         //the instance of the game
         public Game game;
 
         public (int, int) focus;
 
-        public MainWindow(String name1, String name2)
+        public MainWindow(string name1, string name2, string difficulty1, string difficulty2)
         {
             InitializeComponent();
 
             player1Name = name1;
             player2Name = name2;
+            player1Difficulty = difficulty1;
+            player2Difficulty = difficulty2;
 
             CreateLabels();
 
@@ -621,7 +625,11 @@ namespace Game_Battleship
 
             if (setup.ShowDialog() == true)
             {
-                OpenWindow(new MainWindow(setup.Player1Name, setup.Player2Name));
+                OpenWindow(new MainWindow(
+                    setup.Player1Name,
+                    setup.Player2Name,
+                    setup.Player1Difficulty,
+                    setup.Player2Difficulty));
             }
         }
 
@@ -659,7 +667,7 @@ namespace Game_Battleship
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            game = new Game(this, player1Name, player2Name);
+            game = new Game(this, player1Name, player2Name, player1Difficulty, player2Difficulty);
         }
     }
 }

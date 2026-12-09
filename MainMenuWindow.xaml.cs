@@ -48,10 +48,12 @@ namespace Game_Battleship
 
             if (setup.ShowDialog() == true)
             {
-                // Create game window using entered names
+                // Create the game window
                 MainWindow main = new MainWindow(
                     setup.Player1Name,
-                    setup.Player2Name);
+                    setup.Player2Name,
+                    setup.Player1Difficulty,
+                    setup.Player2Difficulty);
 
                 Application.Current.MainWindow = main;
                 main.Show();
