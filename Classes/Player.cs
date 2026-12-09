@@ -28,8 +28,6 @@ namespace Game_Battleship
         //reference to opposing player instance
         public Player enemy;
 
-        public bool isCPU = false;
-
         ///constructor
         public Player(MainWindow main, String PlayerName)
         {
@@ -46,8 +44,9 @@ namespace Game_Battleship
         /// <summary>
         /// Method for executing an attack
         /// </summary>
-        public void Attack(int row, int col, Cell[,] board)
+        public bool Attack(int row, int col)
         {
+            bool attackHit = false;
             int[] position = new int[2];
             position[0] = row;
             position[1] = col;
@@ -56,9 +55,10 @@ namespace Game_Battleship
             shotsFired++;
 
             //if the chosen cell has a ship on it, it is hit
-            if (board[row, col].ContainsShip())
+            if (enemy.board.playBoard[row, col].ContainsShip())
             {
-                board[row, col].ship.TakeHit(position, this);
+                enemy.board.playBoard[row, col].ship.TakeHit(position, this);
+                attackHit = true;
             }
             else
             {
@@ -70,12 +70,10 @@ namespace Game_Battleship
             if (mainContext.game.gameIsOver)
             {
                 mainContext.DisplayWinner();
-                return;
+                return true;
             }
 
-            // Only switch turns if the game continues
-            //TODO commented out for this week so only p1 goes this week
-            //mainContext.game.SwitchTurn();
+            return attackHit;
         }
 
         /// <summary>

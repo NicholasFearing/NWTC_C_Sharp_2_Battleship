@@ -17,9 +17,11 @@ namespace Game_Battleship
     /// </summary>
     public partial class PlayerSetupWindow : Window
     {
-        // Names entered by the players
         public string Player1Name { get; private set; }
         public string Player2Name { get; private set; }
+        // Human players have no difficulty
+        public string Player1Difficulty { get; private set; }
+        public string Player2Difficulty { get; private set; }
 
         public PlayerSetupWindow()
         {
@@ -61,32 +63,37 @@ namespace Game_Battleship
             }
         }
 
-        // Validate names and continue
+        // Check player setup and continue
         private void ContinueButton_Click(
             object sender, RoutedEventArgs e)
         {
-            if (Player1ComputerOption.IsSelected || Player2ComputerOption.IsSelected)
-            {
-                MessageBox.Show(this, "CPU mode is not ready yet.", "Player Setup");
-                return;
-            }
+            bool player1IsComputer = Player1ComputerOption.IsSelected;
+            bool player2IsComputer = Player2ComputerOption.IsSelected;
+            string name1 = player1IsComputer ? "Computer" : Player1NameTextBox.Text.Trim();
+            string name2 = player2IsComputer ? "Computer" : Player2NameTextBox.Text.Trim();
 
-            string name1 = Player1NameTextBox.Text.Trim();
-            string name2 = Player2NameTextBox.Text.Trim();
-
-            // Make sure both names are entered
             if (name1 == "" || name2 == "")
             {
                 MessageBox.Show(
-                    "Please enter both player names.",
+                    "Please enter a name for each human player.",
                     "Player Setup");
 
                 return;
             }
 
-            // Save the names
+            string difficulty1 = player1IsComputer ? Player1DifficultyComboBox.SelectedItem as string : null;
+            string difficulty2 = player2IsComputer ? Player2DifficultyComboBox.SelectedItem as string : null;
+
+            if ((player1IsComputer && difficulty1 == null) || (player2IsComputer && difficulty2 == null))
+            {
+                MessageBox.Show(this, "Please choose a difficulty for each computer player.", "Player Setup");
+                return;
+            }
+
             Player1Name = name1;
             Player2Name = name2;
+            Player1Difficulty = difficulty1;
+            Player2Difficulty = difficulty2;
 
             // Return to the window that opened setup
             DialogResult = true;

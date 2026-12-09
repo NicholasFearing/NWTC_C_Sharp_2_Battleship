@@ -32,15 +32,20 @@ namespace Game_Battleship
         public Player? loser;
 
         // Constructor: Initializes a new game.
-        public Game(MainWindow main, string player1Name, string player2Name)
+        public Game(MainWindow main, string player1Name, string player2Name,
+            string player1Difficulty, string player2Difficulty)
         {
-            // Creates Player 1.
-            p1 = new Player(main, player1Name);
+            // Create player 1
+            p1 = player1Difficulty == null
+                ? new Player(main, player1Name)
+                : new ComputerPlayer(main, player1Difficulty);
 
-            // Creates Player 2.
-            p2 = new Player(main, player2Name);
+            // Create player 2
+            p2 = player2Difficulty == null
+                ? new Player(main, player2Name)
+                : new ComputerPlayer(main, player2Difficulty);
 
-            // Set references to each player in their opponents instance
+            // Set each player's opponent
             p1.enemy = p2;
             p2.enemy = p1;
 
@@ -83,9 +88,8 @@ namespace Game_Battleship
             /* This section will be fleshed out next week; it will check if
                 it needs to set ship positions still or if it's attacking, 
                 then run the appropriate logic. */
-            //if (currentplayer.isCPU)
-            //{                
-            //}
+            if (currentplayer.GetType() == typeof(ComputerPlayer))
+            { }
         }
 
         // Switches between Player 1 and Player 2.
@@ -105,8 +109,6 @@ namespace Game_Battleship
         }
 
         // Records the winner and ends the game.
-        //// This is part of week two of game project, 
-        /// we will finish wiring it up in the game then
         public void CheckWinner()
         {
             // Prevents recording the same game result more than once.

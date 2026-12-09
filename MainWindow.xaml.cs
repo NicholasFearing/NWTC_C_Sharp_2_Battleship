@@ -38,18 +38,22 @@ namespace Game_Battleship
         //by accessing currentPlayer.Name and currentPlayer.enemy.Name
         private string player1Name;
         private string player2Name;
+        private readonly string player1Difficulty;
+        private readonly string player2Difficulty;
 
         //the instance of the game
         public Game game;
 
         public (int, int) focus;
 
-        public MainWindow(String name1, String name2)
+        public MainWindow(string name1, string name2, string difficulty1, string difficulty2)
         {
             InitializeComponent();
 
             player1Name = name1;
             player2Name = name2;
+            player1Difficulty = difficulty1;
+            player2Difficulty = difficulty2;
 
             CreateLabels();
 
@@ -354,7 +358,8 @@ namespace Game_Battleship
                 //isn't being placed as a ship with size = 0
                 if (currentShip.size > 0)
                 {
-                    if (currentShip.PlaceShip(game.currentplayer.board.playBoard, focus, out List<int[]> positions))
+                    bool axis = (VerticalOption.IsChecked == true);
+                    if (currentShip.PlaceShip(game.currentplayer.board.playBoard, focus, axis, out List<int[]> positions))
                     {
                         foreach (int[] cell in positions)
                         {
@@ -389,6 +394,32 @@ namespace Game_Battleship
                                 game.currentplayer = game.p2;
 
                                 ShowTurnOverlay("Pass to Player 2.", 2);
+
+                                /* This chunk is part of what Ricardo delivered, however I realized
+                                 we need to account for either or both players being a cpu, not just player 2.
+                                The cleanest way to do this will be to rewrite this section using 
+                                displayedPlayer or currentPlayer for the current player, .enemy for the other player,
+                                and 'if (displayed/currentPlayer is ComputerPlayer)' to determine which branch of code
+                                to use for the active player.   -Nicholas   */
+
+                                ////MainWindow.xaml.cs - branch computer ship placement line 391
+                                ////ShowTurnOverlay("Pass to Player 2.", 2); replace with 
+                                //// Check if Player 2 is a computer
+                                //if (game.currentplayer is ComputerPlayer)
+                                //{
+                                //    // Let the computer place ships
+                                //    ((ComputerPlayer)game.currentplayer).ChoosePosition();
+
+                                //    player2ShipsPlaced = 5;
+                                //    player2PlacementReady = true;
+
+                                //    UpdateStartButton();
+                                //}
+                                //else
+                                //{
+                                //    ShowTurnOverlay("Pass to Player 2.", 2);
+                                //}
+
                             }
                         }
                         else
@@ -435,7 +466,7 @@ namespace Game_Battleship
             // Use the team's existing attack method
             Player defender = game.currentplayer.enemy;
             Cell[,] targetBoard = defender.board.playBoard;
-            game.currentplayer.Attack(row, col, targetBoard);
+            game.currentplayer.Attack(row, col);
 
             // Show the shot on the Target Grid and any damage on the Fleet Grid
             bool isHit = targetBoard[row, col].isHit;
@@ -594,7 +625,11 @@ namespace Game_Battleship
 
             if (setup.ShowDialog() == true)
             {
-                OpenWindow(new MainWindow(setup.Player1Name, setup.Player2Name));
+                OpenWindow(new MainWindow(
+                    setup.Player1Name,
+                    setup.Player2Name,
+                    setup.Player1Difficulty,
+                    setup.Player2Difficulty));
             }
         }
 
@@ -632,7 +667,7 @@ namespace Game_Battleship
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            game = new Game(this, player1Name, player2Name);
+            game = new Game(this, player1Name, player2Name, player1Difficulty, player2Difficulty);
         }
     }
 }
