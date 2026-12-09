@@ -83,9 +83,8 @@ namespace Game_Battleship
             /* This section will be fleshed out next week; it will check if
                 it needs to set ship positions still or if it's attacking, 
                 then run the appropriate logic. */
-            //if (currentplayer.isCPU)
-            //{                
-            //}
+            if (currentplayer.GetType() == typeof(ComputerPlayer))
+            { }
         }
 
         // Switches between Player 1 and Player 2.
@@ -105,8 +104,6 @@ namespace Game_Battleship
         }
 
         // Records the winner and ends the game.
-        //// This is part of week two of game project, 
-        /// we will finish wiring it up in the game then
         public void CheckWinner()
         {
             // Prevents recording the same game result more than once.

@@ -93,9 +93,6 @@ namespace Game_Battleship
             //display message "You sunk the [ship name]!"
             mainContext.DisplaySunkMessage(this.name);
 
-            //TODO moved this to gameboard to fix a bug, further testing before this gets deleted
-            //remove ship from fleet list
-            //mainContext.game.currentplayer.board.fleet.Remove(this);
             return true;
         }
 
@@ -120,7 +117,7 @@ namespace Game_Battleship
         }
 
 
-        public bool PlaceShip(Cell[,] Playerboard, (int, int) focus, out List<int[]> positions)
+        public bool PlaceShip(Cell[,] Playerboard, (int, int) focus, bool axis, out List<int[]> positions)
         {
             //vars to pass result from first if-else to second
             bool shipFits = false;
