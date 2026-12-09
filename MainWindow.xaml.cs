@@ -384,6 +384,13 @@ namespace Game_Battleship
                             {
                                 player1PlacementReady = true;
 
+                                player2PlacementReady = TryPlaceComputerFleet(game.p2, 2);
+                                if (player2PlacementReady)
+                                {
+                                    FinishComputerPlacement();
+                                    return;
+                                }
+
                                 ShipSelector.Items.Clear();
 
                                 foreach (Ship ship in game.p2.board.fleet)
@@ -394,32 +401,6 @@ namespace Game_Battleship
                                 game.currentplayer = game.p2;
 
                                 ShowTurnOverlay("Pass to Player 2.", 2);
-
-                                /* This chunk is part of what Ricardo delivered, however I realized
-                                 we need to account for either or both players being a cpu, not just player 2.
-                                The cleanest way to do this will be to rewrite this section using 
-                                displayedPlayer or currentPlayer for the current player, .enemy for the other player,
-                                and 'if (displayed/currentPlayer is ComputerPlayer)' to determine which branch of code
-                                to use for the active player.   -Nicholas   */
-
-                                ////MainWindow.xaml.cs - branch computer ship placement line 391
-                                ////ShowTurnOverlay("Pass to Player 2.", 2); replace with 
-                                //// Check if Player 2 is a computer
-                                //if (game.currentplayer is ComputerPlayer)
-                                //{
-                                //    // Let the computer place ships
-                                //    ((ComputerPlayer)game.currentplayer).ChoosePosition();
-
-                                //    player2ShipsPlaced = 5;
-                                //    player2PlacementReady = true;
-
-                                //    UpdateStartButton();
-                                //}
-                                //else
-                                //{
-                                //    ShowTurnOverlay("Pass to Player 2.", 2);
-                                //}
-
                             }
                         }
                         else
@@ -488,6 +469,32 @@ namespace Game_Battleship
             }
         }
 
+
+        private bool TryPlaceComputerFleet(Player player, int playerNumber)
+        {
+            if (player is not ComputerPlayer computer)
+            {
+                return false;
+            }
+
+            computer.ChoosePosition();
+            foreach (Ship ship in computer.board.fleet)
+            {
+                foreach (int[] cell in ship.positions)
+                {
+                    SetCellColor(playerNumber, false, cell[0], cell[1], Brushes.Snow);
+                }
+            }
+
+            return true;
+        }
+
+        private void FinishComputerPlacement()
+        {
+            ShipPlacementControls.Visibility = Visibility.Collapsed;
+            StatusText.Text = "All ships placed. Select Start Battle.";
+            UpdateStartButton();
+        }
 
         // Check whether both players have placed their ships
         private void UpdateStartButton()
@@ -668,6 +675,21 @@ namespace Game_Battleship
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
             game = new Game(this, player1Name, player2Name, player1Difficulty, player2Difficulty);
+
+            player1PlacementReady = TryPlaceComputerFleet(game.p1, 1);
+            if (player1PlacementReady)
+            {
+                player2PlacementReady = TryPlaceComputerFleet(game.p2, 2);
+                if (player2PlacementReady)
+                {
+                    FinishComputerPlacement();
+                }
+                else
+                {
+                    game.currentplayer = game.p2;
+                    ShowPlayerBoards(2);
+                }
+            }
         }
     }
 }
