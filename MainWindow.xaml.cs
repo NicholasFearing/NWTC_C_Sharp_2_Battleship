@@ -562,11 +562,6 @@ namespace Game_Battleship
             if (computerIsPlaying)
             {
                 ClearShotSelection();
-                if (player.enemy is ComputerPlayer)
-                {
-                    ShowPlayerBoards(playerNumber);
-                }
-
                 StatusText.Text = $"Computer {playerNumber} is taking its turn.";
                 computerTurnTimer.Start();
             }
@@ -592,6 +587,12 @@ namespace Game_Battleship
             if (game.gameIsOver || game.currentplayer is not ComputerPlayer computer)
             {
                 return;
+            }
+
+            // Keep the shot visible until the next computer fires.
+            if (computer.enemy is ComputerPlayer)
+            {
+                ShowPlayerBoards(computer == game.p1 ? 1 : 2);
             }
 
             var (row, col) = computer.ChooseAttack();
