@@ -31,6 +31,7 @@ namespace Game_Battleship
 
         // Stores the list of targetted positions adjacent to recent hit 
         private List<(int row, int col)> targetList = new List<(int row, int col)>();
+        private readonly HashSet<(int row, int col)> firedAt = new HashSet<(int row, int col)>();
 
 
         // Stores first position in ship currently being targeted, or (-1, -1)
@@ -50,40 +51,37 @@ namespace Game_Battleship
 
         //methods
 
-        public void ChooseAttack()
+        public (int row, int col) ChooseAttack()
         {
-            //holds position returned from chosen attack method
-            (int, int) shootHere;
-
-            //holds number of ships before attack
-            int enemyShips = enemy.board.fleet.Count;
+            (int row, int col) shootHere;
 
             //determines which attack method to call
             if (difficulty == "Easy")
             { shootHere = RandomAttack(); }
+            else if (targetList.Count > 0)
+            { shootHere = TargetedAttack(); }
             else
             {
-                if (firstHitOnShip != (-1, -1)) //a ship has been hit but not sunk; target around it
-                { shootHere = TargetedAttack(); }
-
-                else    //no hits or targeted ship was sunk
-                { shootHere = StrategicAttack(); }
+                firstHitOnShip = (-1, -1);
+                shootHere = HuntList.Count > 0 ? StrategicAttack() : RandomAttack();
             }
 
             //fire off the attack
-            bool hit = Attack(shootHere.Item1, shootHere.Item2);
+            Cell[,] targetBoard = enemy.board.playBoard;
+            firedAt.Add(shootHere);
+            Attack(shootHere.row, shootHere.col);
 
             //remove shot cell from HuntList and TargetList
             HuntList.Remove(shootHere);
             targetList.Remove(shootHere);
 
-            bool shipSunk = (enemyShips > enemy.board.fleet.Count);
-
-            //this only runs if attack hit and enemy is Hard mode
-            if (hit && difficulty == "Hard")
+            Ship hitShip = targetBoard[shootHere.row, shootHere.col].ship;
+            if (difficulty == "Hard" && hitShip != null && !mainContext.game.gameIsOver)
             {
-                Target(shootHere, shipSunk);
+                Target(shootHere, hitShip.IsSunk(targetBoard));
             }
+
+            return shootHere;
         }
 
         //fills targetlist after hit; after second hit determines x/y
@@ -100,34 +98,11 @@ namespace Game_Battleship
             }
 
 
-            //add to target list based on new hit
-            if (IsValidTarget(position.Item1++, position.Item2))
-            {
-                //remove before adding to prevent duplicate entries
-                targetList.Remove((position.Item1++, position.Item2));
-                targetList.Add((position.Item1++, position.Item2));
-            }
-
-            if (IsValidTarget(position.Item1--, position.Item2))
-            {
-                //remove before adding to prevent duplicate entries
-                targetList.Remove((position.Item1--, position.Item2));
-                targetList.Add((position.Item1--, position.Item2));
-            }
-
-            if (IsValidTarget(position.Item1, position.Item2++))
-            {
-                //remove before adding to prevent duplicate entries
-                targetList.Remove((position.Item1, position.Item2++));
-                targetList.Add((position.Item1, position.Item2++));
-            }
-
-            if (IsValidTarget(position.Item1, position.Item2--))
-            {
-                //remove before adding to prevent duplicate entries
-                targetList.Remove((position.Item1, position.Item2--));
-                targetList.Add((position.Item1, position.Item2--));
-            }
+            var (row, col) = position;
+            AddTarget(row - 1, col);
+            AddTarget(row + 1, col);
+            AddTarget(row, col - 1);
+            AddTarget(row, col + 1);
 
 
             if (firstHitOnShip == (-1, -1)) //new ship discovered
@@ -162,6 +137,14 @@ namespace Game_Battleship
                     foreach ((int, int) cell in wrongPositions)
                     { targetList.Remove(cell); }
                 }
+            }
+        }
+
+        private void AddTarget(int row, int col)
+        {
+            if (IsValidTarget(row, col) && !targetList.Contains((row, col)))
+            {
+                targetList.Add((row, col));
             }
         }
 
@@ -215,24 +198,10 @@ namespace Game_Battleship
 
         private bool IsValidTarget(int row, int col)
         {
-            bool validity = false;
-
-            //preliminary validity check
-            if (row > 9 || row < 0 || col > 9 || col < 0)
-            {
-                //returns false, as cell is off of the board
-                return validity;
-            }
-
-            if (this.enemy.board.playBoard[row, col].isHit)
-            {
-                //cell is already hit
-                //do nothing; validity defaults to false;
-            }
-            else
-            { validity = true; }
-
-            return validity;
+            Cell[,] targetBoard = enemy.board.playBoard;
+            return row >= 0 && row < targetBoard.GetLength(0) &&
+                col >= 0 && col < targetBoard.GetLength(1) &&
+                !firedAt.Contains((row, col)) && !targetBoard[row, col].isHit;
         }
 
         /// <summary>

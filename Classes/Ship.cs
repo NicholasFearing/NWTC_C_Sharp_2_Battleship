@@ -59,7 +59,7 @@ namespace Game_Battleship
                 player.enemy.board.playBoard[position[0], position[1]].isHit = true;
 
                 //check if boat is sunk
-                if (this.IsSunk(player.enemy.board.playBoard))
+                if (this.IsSunk(player.enemy.board.playBoard) && player is not ComputerPlayer)
                 {
                     //display message "You sunk my [ship name]!"
                     MessageBox.Show("You sunk my " + name + "!", player.enemy.name);
