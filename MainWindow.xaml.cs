@@ -14,6 +14,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace Game_Battleship
 {
@@ -29,6 +30,10 @@ namespace Game_Battleship
 
         // Tracks whether the player has fired this turn
         private bool shotFiredThisTurn = false;
+        private readonly DispatcherTimer computerTurnTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(350)
+        };
 
         // Track completed ship placements
         private bool player1PlacementReady = false;
@@ -49,6 +54,8 @@ namespace Game_Battleship
         public MainWindow(string name1, string name2, string difficulty1, string difficulty2)
         {
             InitializeComponent();
+            computerTurnTimer.Tick += ComputerTurnTimer_Tick;
+            Closed += (_, _) => computerTurnTimer.Stop();
 
             player1Name = name1;
             player2Name = name2;
@@ -268,7 +275,8 @@ namespace Game_Battleship
         private void Cell_Click(
             object sender, RoutedEventArgs e)
         {
-            if (game == null || game.gameIsOver || TurnOverlay.Visibility == Visibility.Visible)
+            if (game == null || game.gameIsOver || game.currentplayer is ComputerPlayer ||
+                TurnOverlay.Visibility == Visibility.Visible)
             {
                 return;
             }
@@ -428,7 +436,8 @@ namespace Game_Battleship
             object sender, RoutedEventArgs e)
         {
             // Make sure a square was selected
-            if (game.gameIsOver || TurnOverlay.Visibility == Visibility.Visible ||
+            if (game.gameIsOver || game.currentplayer is ComputerPlayer ||
+                TurnOverlay.Visibility == Visibility.Visible ||
                 selectedShotRow == -1 || selectedShotCol == -1)
             {
                 return;
@@ -444,20 +453,9 @@ namespace Game_Battleship
 
             ConfirmShotButton.IsEnabled = false;
 
-            // Use the team's existing attack method
-            Player defender = game.currentplayer.enemy;
-            Cell[,] targetBoard = defender.board.playBoard;
-            game.currentplayer.Attack(row, col);
-
-            // Show the shot on the Target Grid and any damage on the Fleet Grid
-            bool isHit = targetBoard[row, col].isHit;
-            DisplayAttackResult(displayedPlayer, row, col, isHit);
-
-            if (isHit)
-            {
-                int defenderNumber = defender == game.p1 ? 1 : 2;
-                SetCellColor(defenderNumber, false, row, col, Brushes.Red);
-            }
+            Player attacker = game.currentplayer;
+            attacker.Attack(row, col);
+            ShowShot(attacker, row, col);
 
             // Lock additional shots for this turn
             shotFiredThisTurn = true;
@@ -469,6 +467,25 @@ namespace Game_Battleship
             }
         }
 
+
+        private void ShowShot(Player attacker, int row, int col)
+        {
+            int attackerNumber = attacker == game.p1 ? 1 : 2;
+            bool isHit = attacker.enemy.board.playBoard[row, col].isHit;
+            DisplayAttackResult(attackerNumber, row, col, isHit);
+
+            if (isHit || attacker is ComputerPlayer)
+            {
+                int defenderNumber = attackerNumber == 1 ? 2 : 1;
+                SetCellColor(defenderNumber, false, row, col, isHit ? Brushes.Red : Brushes.Gray);
+            }
+
+            if (attacker is ComputerPlayer)
+            {
+                string result = isHit ? "hit" : "miss";
+                AttackResultText.Text = $"Computer {attackerNumber}: {result} at {(char)('A' + col)}{row + 1}";
+            }
+        }
 
         private bool TryPlaceComputerFleet(Player player, int playerNumber)
         {
@@ -510,9 +527,6 @@ namespace Game_Battleship
         private void StartButton_Click(
             object sender, RoutedEventArgs e)
         {
-            //shows when player 2 finishes placing their ships
-            ShowTurnOverlay("All ships placed. Pass to Player 1 to start.", 1);
-
             // Start the game
             game.StartGame();
 
@@ -532,17 +546,66 @@ namespace Game_Battleship
             KeyboardNavigation.SetTabNavigation(Player1BottomGrid, KeyboardNavigationMode.None);
             KeyboardNavigation.SetTabNavigation(Player2BottomGrid, KeyboardNavigationMode.None);
 
-            // Show the Confirm Shot button
-            ConfirmShotButton.Visibility = Visibility.Visible;
-            ConfirmShotButton.IsEnabled = false;
-
             // Hide Start Battle
             StartButton.Visibility = Visibility.Collapsed;
+            BeginBattleTurn(starting: true);
+        }
 
-            StatusText.Text = "Select a square on the Target Grid.";
+        private void BeginBattleTurn(bool starting = false)
+        {
+            Player player = game.currentplayer;
+            int playerNumber = player == game.p1 ? 1 : 2;
+            bool computerIsPlaying = player is ComputerPlayer;
+            ConfirmShotButton.Visibility = computerIsPlaying ? Visibility.Collapsed : Visibility.Visible;
+            EndTurnButton.Visibility = computerIsPlaying ? Visibility.Collapsed : Visibility.Visible;
 
-            // Show End Turn during gameplay
-            EndTurnButton.Visibility = Visibility.Visible;
+            if (computerIsPlaying)
+            {
+                ClearShotSelection();
+                if (player.enemy is ComputerPlayer)
+                {
+                    ShowPlayerBoards(playerNumber);
+                }
+
+                StatusText.Text = $"Computer {playerNumber} is taking its turn.";
+                computerTurnTimer.Start();
+            }
+            else if (player.enemy is ComputerPlayer)
+            {
+                ClearShotSelection();
+                shotFiredThisTurn = false;
+                ShowPlayerBoards(playerNumber);
+                StatusText.Text = "Select a square on the Target Grid.";
+            }
+            else
+            {
+                string message = starting
+                    ? "All ships placed. Pass to Player 1 to start."
+                    : $"Pass to Player {playerNumber}";
+                ShowTurnOverlay(message, playerNumber);
+            }
+        }
+
+        private void ComputerTurnTimer_Tick(object sender, EventArgs e)
+        {
+            computerTurnTimer.Stop();
+            if (game.gameIsOver || game.currentplayer is not ComputerPlayer computer)
+            {
+                return;
+            }
+
+            var (row, col) = computer.ChooseAttack();
+            ShowShot(computer, row, col);
+            AdvanceBattleTurn();
+        }
+
+        private void AdvanceBattleTurn()
+        {
+            if (!game.gameIsOver)
+            {
+                game.SwitchTurn();
+                BeginBattleTurn();
+            }
         }
 
         // Show the turn switching screen
@@ -554,12 +617,7 @@ namespace Game_Battleship
 
             nextDisplayedPlayer = nextPlayer;
 
-            // Clear the old selection before hiding the boards
-            if (selectedShotRow != -1 && selectedShotCol != -1)
-            {
-                SetCellColor(displayedPlayer, true, selectedShotRow, selectedShotCol, Brushes.DodgerBlue);
-            }
-
+            ClearShotSelection();
             TurnMessage.Text = message;
             TopControls.IsEnabled = false;
             BoardsContainer.Visibility = Visibility.Hidden;
@@ -573,19 +631,25 @@ namespace Game_Battleship
         private void EndTurnButton_Click(
             object sender, RoutedEventArgs e)
         {
-            if (game.gameIsOver || TurnOverlay.Visibility == Visibility.Visible)
+            if (game.gameIsOver || game.currentplayer is ComputerPlayer ||
+                TurnOverlay.Visibility == Visibility.Visible)
             {
                 return;
             }
 
-            int nextPlayer =
-                displayedPlayer == 1 ? 2 : 1;
+            AdvanceBattleTurn();
+        }
 
-            ShowTurnOverlay(
-                "Pass to Player " + nextPlayer,
-                nextPlayer);
+        private void ClearShotSelection()
+        {
+            if (selectedShotRow != -1 && selectedShotCol != -1)
+            {
+                SetCellColor(displayedPlayer, true, selectedShotRow, selectedShotCol, Brushes.DodgerBlue);
+            }
 
-            game.SwitchTurn();
+            selectedShotRow = -1;
+            selectedShotCol = -1;
+            ConfirmShotButton.IsEnabled = false;
         }
 
         // Show the next players boards
@@ -600,11 +664,6 @@ namespace Game_Battleship
 
             // Allow the next player to fire
             shotFiredThisTurn = false;
-
-            // Clear the previous player's shot selection
-            selectedShotRow = -1;
-            selectedShotCol = -1;
-            ConfirmShotButton.IsEnabled = false;
 
             TurnOverlay.Visibility = Visibility.Collapsed;
             BoardsContainer.Visibility = Visibility.Visible;
