@@ -34,7 +34,7 @@
                   FontSize="16"
                   Margin="0,0,0,10">
             <ComboBoxItem Content="Human"/>
-            <ComboBoxItem x:Name="Player1ComputerOption" Content="Computer"/>
+            <ComboBoxItem x:Name="Player1ComputerOption" Content="Computer 1"/>
         </ComboBox>
 
         <StackPanel x:Name="Player1NamePanel" Margin="0,0,0,15">
@@ -72,7 +72,7 @@
                   FontSize="16"
                   Margin="0,0,0,10">
             <ComboBoxItem Content="Human"/>
-            <ComboBoxItem x:Name="Player2ComputerOption" Content="Computer"/>
+            <ComboBoxItem x:Name="Player2ComputerOption" Content="Computer 2"/>
         </ComboBox>
 
         <StackPanel x:Name="Player2NamePanel" Margin="0,0,0,20">

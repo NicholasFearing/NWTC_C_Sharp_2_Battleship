@@ -117,13 +117,13 @@ namespace Game_Battleship
         }
 
 
-        public bool PlaceShip(Cell[,] Playerboard, (int, int) focus, bool axis, out List<int[]> positions)
+        public bool PlaceShip(Cell[,] Playerboard, (int, int) focus, bool axis, string playerType, out List<int[]> positions)
         {
             //vars to pass result from first if-else to second
             bool shipFits = false;
-            bool verticalAlign = true;
+            bool verticalAlign = axis;
 
-            if (mainContext.HorizontalOption.IsChecked == true)
+            if (axis == true && playerType != "Game_Battleship.ComputerPlayer")
             {
                 verticalAlign = false;
             }

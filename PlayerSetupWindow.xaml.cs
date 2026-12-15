@@ -69,8 +69,8 @@ namespace Game_Battleship
         {
             bool player1IsComputer = Player1ComputerOption.IsSelected;
             bool player2IsComputer = Player2ComputerOption.IsSelected;
-            string name1 = player1IsComputer ? "Computer" : Player1NameTextBox.Text.Trim();
-            string name2 = player2IsComputer ? "Computer" : Player2NameTextBox.Text.Trim();
+            string name1 = player1IsComputer ? "Computer 1" : Player1NameTextBox.Text.Trim();
+            string name2 = player2IsComputer ? "Computer 2" : Player2NameTextBox.Text.Trim();
 
             if (name1 == "" || name2 == "")
             {

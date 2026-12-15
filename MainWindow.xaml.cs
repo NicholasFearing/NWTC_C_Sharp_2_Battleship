@@ -28,7 +28,7 @@ namespace Game_Battleship
         private bool shotFiredThisTurn = false;
         private readonly DispatcherTimer computerTurnTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(350)
+            Interval = TimeSpan.FromMilliseconds(135.0)
         };
 
         private bool battleStarted;
@@ -355,7 +355,8 @@ namespace Game_Battleship
                 if (currentShip.size > 0)
                 {
                     bool axis = (VerticalOption.IsChecked == true);
-                    if (currentShip.PlaceShip(game.currentplayer.board.playBoard, focus, axis, out List<int[]> positions))
+                    if (currentShip.PlaceShip(game.currentplayer.board.playBoard, focus, axis, game.currentplayer.GetType().ToString(),
+                        out List<int[]> positions))
                     {
                         foreach (int[] cell in positions)
                         {
@@ -389,7 +390,13 @@ namespace Game_Battleship
             attacker.Attack(row, col);
             ShowShot(attacker, row, col);
 
-            if (!game.gameIsOver)
+            game.CheckWinner();
+
+            if (game.gameIsOver)
+            {
+                DisplayWinner();
+            }
+            else
             {
                 ShowHumanTurn("Select End Turn.");
                 EndTurnButton.IsEnabled = true;
@@ -561,6 +568,14 @@ namespace Game_Battleship
 
             var (row, col) = computer.ChooseAttack();
             ShowShot(computer, row, col);
+
+            game.CheckWinner();
+
+            if (game.gameIsOver)
+            {
+                DisplayWinner();
+            }
+
             AdvanceBattleTurn();
         }
 

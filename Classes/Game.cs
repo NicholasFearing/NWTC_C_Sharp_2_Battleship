@@ -38,12 +38,12 @@ namespace Game_Battleship
             // Create player 1
             p1 = player1Difficulty == null
                 ? new Player(main, player1Name)
-                : new ComputerPlayer(main, player1Difficulty);
+                : new ComputerPlayer(main, player1Name, player1Difficulty);
 
             // Create player 2
             p2 = player2Difficulty == null
                 ? new Player(main, player2Name)
-                : new ComputerPlayer(main, player2Difficulty);
+                : new ComputerPlayer(main, player2Name, player2Difficulty);
 
             // Set each player's opponent
             p1.enemy = p2;
@@ -118,17 +118,14 @@ namespace Game_Battleship
             }
 
             // Checks whether Player 1 has lost.
-            if (p1.board.allshipssunk(p1.board.playBoard))
+            if (p1.board.fleet.Count == 0)
             {
                 // Player 2 wins.
                 winner = p2;
                 loser = p1;
-
-                // Ends the game.
-                gameIsOver = true;
             }
             // Checks whether Player 2 has lost.
-            else if (p2.board.allshipssunk(p2.board.playBoard))
+            else if (p2.board.fleet.Count == 0)
             {
                 // Player 1 wins.
                 winner = p1;
