@@ -32,7 +32,7 @@ namespace Game_Battleship
         private bool shotFiredThisTurn = false;
         private readonly DispatcherTimer computerTurnTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(350)
+            Interval = TimeSpan.FromMilliseconds(35.0)
         };
 
         // Track completed ship placements
@@ -367,7 +367,8 @@ namespace Game_Battleship
                 if (currentShip.size > 0)
                 {
                     bool axis = (VerticalOption.IsChecked == true);
-                    if (currentShip.PlaceShip(game.currentplayer.board.playBoard, focus, axis, out List<int[]> positions))
+                    if (currentShip.PlaceShip(game.currentplayer.board.playBoard, focus, axis, displayedPlayer.GetType().ToString(),
+                        out List<int[]> positions))
                     {
                         foreach (int[] cell in positions)
                         {

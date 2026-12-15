@@ -68,36 +68,6 @@ namespace Game_Battleship
             //fleet.Clear();
         }
 
-        // Checks whether all ships in the fleet are sunk.
-        public bool allshipssunk(Cell[,] playerBoard)
-        {
-            Ship sunkShip = new Ship(main);
-
-            // If there are no ships, the fleet is not considered sunk.
-            if (fleet.Count == 0)
-            {
-                return false;
-            }
-
-            // Goes through every ship in the fleet.
-            foreach (Ship ship in fleet)
-            {
-                // If at least one ship is not sunk, return false.
-                if (ship.IsSunk(playerBoard) == false)
-                {
-                    return false;
-                }
-            }
-
-            if (sunkShip.size > 0)
-            {
-                fleet.Remove(sunkShip);
-            }
-
-            // All ships in the fleet have sunk.
-            return true;
-        }
-
         // allows us to generate random positions
         private Random random = new Random();
 

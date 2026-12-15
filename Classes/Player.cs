@@ -59,6 +59,16 @@ namespace Game_Battleship
             {
                 enemy.board.playBoard[row, col].ship.TakeHit(position, this);
                 attackHit = true;
+
+                if (enemy.board.playBoard[row, col].ContainsShip())
+                {
+                    enemy.board.playBoard[row, col].ship.TakeHit(position, this);
+                    attackHit = true;
+                    if (enemy.board.playBoard[row, col].ship.IsSunk(enemy.board.playBoard))
+                    {
+                        enemy.board.fleet.Remove(enemy.board.playBoard[row, col].ship);
+                    }
+                }
             }
             else
             {

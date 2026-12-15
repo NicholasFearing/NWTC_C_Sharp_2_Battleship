@@ -38,8 +38,8 @@ namespace Game_Battleship
         private (int, int) firstHitOnShip;
 
         //methods
-        public ComputerPlayer(MainWindow main, string difficulty)
-            : base(main, "Computer")
+        public ComputerPlayer(MainWindow main, string name, string difficulty)
+            : base(main, name)
         {
             //constructor
             this.difficulty = difficulty;
@@ -275,7 +275,7 @@ namespace Game_Battleship
                 bool axis = (rng.Next(0, 2) == 0);
 
                 if (this.board.fleet[shipsToPlace].PlaceShip(
-                    this.board.playBoard, startPosition, axis, out List<int[]> positions))
+                    this.board.playBoard, startPosition, axis, this.GetType().ToString(), out List<int[]> positions))
                 {
                     shipsToPlace--;
                 }
