@@ -123,11 +123,6 @@ namespace Game_Battleship
             bool shipFits = false;
             bool verticalAlign = axis;
 
-            if (axis == true && playerType != "Game_Battleship.ComputerPlayer")
-            {
-                verticalAlign = false;
-            }
-
             //determine whether ship is in row or column
             if (verticalAlign == true)
             {
