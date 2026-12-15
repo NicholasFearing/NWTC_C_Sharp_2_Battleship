@@ -69,41 +69,16 @@
 
             </StackPanel>
 
-            <StackPanel Orientation="Horizontal">
-
-                <!-- End Turn -->
-                <Button x:Name="ConfirmShotButton"
-                    Content="Confirm Shot"
-                    Width="130"
-                    Height="36"
-                        Margin="230,0,0,0"
-                    IsEnabled="False"
-                    Visibility="Collapsed"
-                    Click="ConfirmShotButton_Click"/>
-
-                <!-- End Turn -->
-                <Button x:Name="EndTurnButton"
+            <Button x:Name="EndTurnButton"
                     Content="End Turn"
                     Width="130"
                     Height="36"
-                        Margin="50,0,0,0"
-                    Click="EndTurnButton_Click"
-                    Visibility="Collapsed"/>
-
-            </StackPanel>
-
-            <!-- Begin the actual battle -->
-            <Button x:Name="StartButton"
-                    Content="Start Game"
-                    Width="120"
-                    Height="30"
-                    Margin="0,0,0,10"
-                    HorizontalAlignment="Left"
-                    Click="StartButton_Click"
-                    IsEnabled="False"/>
+                    HorizontalAlignment="Center"
+                    IsEnabled="False"
+                    Visibility="Collapsed"
+                    Click="EndTurnButton_Click"/>
 
             <TextBlock x:Name="StatusText"
-                       Text="Player 1 - Place your ships."
                        FontSize="14"
                        Margin="5,5,0,0"/>
 
@@ -178,7 +153,7 @@
                     <!-- Player 1 Top -->
                     <StackPanel x:Name="Player1AttackPanel" Margin="5,5,5,10" Visibility="Collapsed">
 
-                        <TextBlock Text="Player 1 - Target Grid"
+                        <TextBlock x:Name="Player1TargetTitle"
                                    FontSize="20"
                                    FontWeight="Bold"
                                    HorizontalAlignment="Center"
@@ -220,7 +195,7 @@
                     <!-- Player 1 Bottom -->
                     <StackPanel Margin="5,5,5,10">
 
-                        <TextBlock Text="Player 1 - Fleet Grid"
+                        <TextBlock x:Name="Player1FleetTitle"
                                    FontSize="20"
                                    FontWeight="Bold"
                                    HorizontalAlignment="Center"
@@ -273,7 +248,7 @@
                     <!-- Player 2 Top -->
                     <StackPanel x:Name="Player2AttackPanel" Margin="5,5,5,10" Visibility="Collapsed">
 
-                        <TextBlock Text="Player 2 - Target Grid"
+                        <TextBlock x:Name="Player2TargetTitle"
                                    FontSize="20"
                                    FontWeight="Bold"
                                    HorizontalAlignment="Center"
@@ -315,7 +290,7 @@
                     <!-- Player 2 Bottom -->
                     <StackPanel Margin="5,5,5,10">
 
-                        <TextBlock Text="Player 2 - Fleet Grid"
+                        <TextBlock x:Name="Player2FleetTitle"
                                    FontSize="20"
                                    FontWeight="Bold"
                                    HorizontalAlignment="Center"
