@@ -123,7 +123,7 @@ namespace Game_Battleship
             bool shipFits = false;
             bool verticalAlign = axis;
 
-            if (mainContext.HorizontalOption.IsChecked == true && playerType != "Game_Battleship.ComputerPlayer")
+            if (axis == true && playerType != "Game_Battleship.ComputerPlayer")
             {
                 verticalAlign = false;
             }

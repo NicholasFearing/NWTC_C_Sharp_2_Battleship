@@ -75,14 +75,6 @@ namespace Game_Battleship
                 //cell does not contain ship
             }
 
-            mainContext.game.CheckWinner();
-
-            if (mainContext.game.gameIsOver)
-            {
-                mainContext.DisplayWinner();
-                return true;
-            }
-
             return attackHit;
         }
 

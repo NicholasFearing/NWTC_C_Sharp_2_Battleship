@@ -21,8 +21,6 @@ namespace Game_Battleship
         // Stores the player's board.
         public Cell[,] playBoard;
 
-        public MainWindow main;
-
         // Constructor: Creates both game boards.
         public GameBoard(MainWindow main)
         {
@@ -39,10 +37,6 @@ namespace Game_Battleship
                 new Ship(main, "Submarine", 3),
                 new Ship(main, "Patrol Boat", 2)
             };
-
-            //TODO this will be refactored out before the end of the course,
-            //but right now it's the fastest way to fix a bug
-            this.main = main;
 
             // Calls the method that initializes the board.
             initializeboard();
@@ -61,11 +55,6 @@ namespace Game_Battleship
                     playBoard[row, column] = new Cell();
                 }
             }
-
-            // Clears the ship list when starting a new game.
-            //this deletes the fleet which was just instantiated.
-            //new game creates new gameboard anyway, so it will have a cleared fleet.
-            //fleet.Clear();
         }
 
         // allows us to generate random positions

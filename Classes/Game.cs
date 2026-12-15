@@ -123,9 +123,6 @@ namespace Game_Battleship
                 // Player 2 wins.
                 winner = p2;
                 loser = p1;
-
-                // Ends the game.
-                gameIsOver = true;
             }
             // Checks whether Player 2 has lost.
             else if (p2.board.fleet.Count == 0)

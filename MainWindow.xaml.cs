@@ -32,7 +32,7 @@ namespace Game_Battleship
         private bool shotFiredThisTurn = false;
         private readonly DispatcherTimer computerTurnTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(35.0)
+            Interval = TimeSpan.FromMilliseconds(135.0)
         };
 
         // Track completed ship placements
@@ -462,7 +462,13 @@ namespace Game_Battleship
             shotFiredThisTurn = true;
             ConfirmShotButton.IsEnabled = false;
 
-            if (!game.gameIsOver)
+            game.CheckWinner();
+
+            if (game.gameIsOver)
+            {
+                DisplayWinner();
+            }
+            else if (!game.gameIsOver)
             {
                 EndTurnButton.Focus();
             }
@@ -598,16 +604,21 @@ namespace Game_Battleship
 
             var (row, col) = computer.ChooseAttack();
             ShowShot(computer, row, col);
+
+            game.CheckWinner();
+
+            if (game.gameIsOver)
+            {
+                DisplayWinner();
+            }
+
             AdvanceBattleTurn();
         }
 
         private void AdvanceBattleTurn()
         {
-            if (!game.gameIsOver)
-            {
                 game.SwitchTurn();
                 BeginBattleTurn();
-            }
         }
 
         // Show the turn switching screen
