@@ -121,7 +121,7 @@ namespace Game_Battleship
         {
             //vars to pass result from first if-else to second
             bool shipFits = false;
-            bool verticalAlign = true;
+            bool verticalAlign = axis;
 
             if (mainContext.HorizontalOption.IsChecked == true)
             {
