@@ -61,7 +61,6 @@ namespace Game_Battleship
          * If no valid targeted positions remain, the CPU uses
          * its strategic hunt list or falls back to random attacks.
          */
-
         public (int row, int col) ChooseAttack()
         {
             (int row, int col) shootHere;
@@ -212,6 +211,7 @@ namespace Game_Battleship
             }
         }
 
+        // Checks whether a cell is a valid target before it's added to targetList
         private void AddTarget(int row, int col)
         {
             if (IsValidTarget(row, col) && !targetList.Contains((row, col)))
@@ -220,6 +220,7 @@ namespace Game_Battleship
             }
         }
 
+        // Attacks first element of targetList
         public (int row, int col) TargetedAttack()
         {
             int attackRow = targetList[0].Item1;
@@ -227,6 +228,9 @@ namespace Game_Battleship
             return (attackRow, attackCol);
         }
 
+        // Uses huntList to methodically search the grid for enemy ships,
+        // with slight chance of firing at each of board to prevent
+        // the edges being safe until the end of the game.
         public (int row, int col) StrategicAttack()
         {
             //default to first tuple in HuntList
@@ -244,6 +248,7 @@ namespace Game_Battleship
             return (row, col);
         }
 
+        // Finds a random cell to attack, and attacks if it's a valid target
         public (int row, int col) RandomAttack()
         {
             bool foundTarget = false;
@@ -268,6 +273,8 @@ namespace Game_Battleship
             return (row, col);
         }
 
+        // Checks whether a cell is a valid target by ensuring it's on the grid,
+        // and has not already been attacked.
         private bool IsValidTarget(int row, int col)
         {
             Cell[,] targetBoard = enemy.board.playBoard;
@@ -331,6 +338,8 @@ namespace Game_Battleship
                 return distanceA.CompareTo(distanceB);
             });
         }
+
+        // Method for CPU to place ships
         public void ChoosePosition()
         {
             int shipsToPlace = board.fleet.Count - 1;
