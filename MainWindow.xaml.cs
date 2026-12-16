@@ -64,12 +64,12 @@ namespace Game_Battleship
             player2Name = name2;
             player1Difficulty = difficulty1;
             player2Difficulty = difficulty2;
-
+            /*
             Player1TargetTitle.Text = $"{GetPlayerName(1)} - Target Grid";
             Player1FleetTitle.Text = $"{GetPlayerName(1)} - Fleet Grid";
             Player2TargetTitle.Text = $"{GetPlayerName(2)} - Target Grid";
             Player2FleetTitle.Text = $"{GetPlayerName(2)} - Fleet Grid";
-
+            */
             CreateLabels();
 
             // Create all four baords
@@ -355,7 +355,8 @@ namespace Game_Battleship
                 if (currentShip.size > 0)
                 {
                     bool axis = (VerticalOption.IsChecked == true);
-                    if (currentShip.PlaceShip(game.currentplayer.board.playBoard, focus, axis, game.currentplayer.GetType().ToString(),
+                    if (currentShip.PlaceShip(game.currentplayer.board.playBoard, focus, axis, 
+                        (game.currentplayer is Game_Battleship.ComputerPlayer cpu && cpu.difficulty == "Hard"),
                         out List<int[]> positions))
                     {
                         foreach (int[] cell in positions)

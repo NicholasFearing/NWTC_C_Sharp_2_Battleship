@@ -117,7 +117,8 @@ namespace Game_Battleship
         }
 
 
-        public bool PlaceShip(Cell[,] Playerboard, (int, int) focus, bool axis, string playerType, out List<int[]> positions)
+        public bool PlaceShip(Cell[,] Playerboard, (int, int) focus, bool axis,
+            bool hardCPU, out List<int[]> positions)
         {
             //vars to pass result from first if-else to second
             bool shipFits = false;
@@ -141,6 +142,13 @@ namespace Game_Battleship
                         {
                             shipAlready = true;
                         }
+
+                        //check that ships do not touch when using Hard CPU
+                        else if (hardCPU && NoNeighbors(Playerboard, row, col) == false)
+                        {
+                            shipAlready = true;
+                        }
+
                         row++;
                     }
 
@@ -169,6 +177,13 @@ namespace Game_Battleship
                         {
                             shipAlready = true;
                         }
+
+                        //check that ships do not touch when using Hard CPU
+                        else if (hardCPU && NoNeighbors(Playerboard, row, col) == false)
+                        {
+                            shipAlready = true;
+                        }
+
                         col++;
                     }
 
@@ -221,5 +236,36 @@ namespace Game_Battleship
             return shipFits;
         }
 
+        //checks if there are ships next to the current position
+        public bool NoNeighbors(Cell[,] Playerboard, int row, int col)
+        {
+            //checks above
+            if (row > 0 && Playerboard[row - 1, col].ContainsShip())
+            {
+                return false;
+            }
+
+            //checks below
+            if (row < 9 && Playerboard[row + 1, col].ContainsShip())
+            {
+                return false;
+            }
+
+            //checks left
+            if (col > 0 && Playerboard[row, col - 1].ContainsShip())
+            {
+                return false;
+            }
+
+            //checks right
+            if (col < 9 && Playerboard[row, col + 1].ContainsShip())
+            {
+                return false;
+            }
+
+            return true;
+        }
+
     }
+
 }
