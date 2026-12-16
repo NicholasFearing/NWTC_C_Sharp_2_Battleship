@@ -261,9 +261,6 @@ namespace Game_Battleship
         }
         public void ChoosePosition()
         {
-            //TODO made minor updates to make this work again, but it needs to be tested
-            //and a vertical/horizontal random choice needs to be added either here
-            //or inside of PlaceShip()
             int shipsToPlace = board.fleet.Count - 1;
 
             while (shipsToPlace >= 0)
@@ -274,8 +271,8 @@ namespace Game_Battleship
                 // Randomly choose vertical or horizontal
                 bool axis = (rng.Next(0, 2) == 0);
 
-                if (this.board.fleet[shipsToPlace].PlaceShip(
-                    this.board.playBoard, startPosition, axis, this.GetType().ToString(), out List<int[]> positions))
+                if (this.board.fleet[shipsToPlace].PlaceShip(this.board.playBoard, 
+                    startPosition, axis, difficulty == "Hard", out List<int[]> positions))
                 {
                     shipsToPlace--;
                 }
