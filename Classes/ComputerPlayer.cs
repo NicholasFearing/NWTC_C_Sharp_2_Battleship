@@ -51,32 +51,91 @@ namespace Game_Battleship
 
         //methods
 
+        /*
+         * Easy CPU selects random attack positions.
+         *
+         * Hard CPU prioritizes previously discovered ships.
+         * If the target list becomes empty before a ship is sunk,
+         * the CPU attempts to rebuild its target list.
+         *
+         * If no valid targeted positions remain, the CPU uses
+         * its strategic hunt list or falls back to random attacks.
+         */
         public (int row, int col) ChooseAttack()
         {
             (int row, int col) shootHere;
 
-            //determines which attack method to call
-            if (difficulty == "Easy")
-            { shootHere = RandomAttack(); }
-            else if (targetList.Count > 0)
-            { shootHere = TargetedAttack(); }
-            else
+            // Remove invalid hunt positions.
+            for (int i = HuntList.Count - 1; i >= 0; i--)
             {
-                firstHitOnShip = (-1, -1);
-                shootHere = HuntList.Count > 0 ? StrategicAttack() : RandomAttack();
+                if (!IsValidTarget(HuntList[i].row, HuntList[i].col))
+                {
+                    HuntList.RemoveAt(i);
+                }
             }
 
-            //fire off the attack
+            // Remove invalid targeted positions.
+            for (int i = targetList.Count - 1; i >= 0; i--)
+            {
+                if (!IsValidTarget(targetList[i].row, targetList[i].col))
+                {
+                    targetList.RemoveAt(i);
+                }
+            }
+
+            if (difficulty == "Easy")
+            {
+                shootHere = RandomAttack();
+            }
+            else
+            {
+                // Rebuild targeting if the CPU loses its current target.
+                if (firstHitOnShip != (-1, -1) &&
+                    targetList.Count == 0)
+                {
+                    (int row, int col) previousHit = firstHitOnShip;
+
+                    firstHitOnShip = (-1, -1);
+
+                    Target(previousHit, false);
+                }
+
+                // Select the next attack.
+                if (targetList.Count > 0)
+                {
+                    shootHere = TargetedAttack();
+                }
+                else
+                {
+                    firstHitOnShip = (-1, -1);
+
+                    if (HuntList.Count > 0)
+                    {
+                        shootHere = StrategicAttack();
+                    }
+                    else
+                    {
+                        shootHere = RandomAttack();
+                    }
+                }
+            }
+
+            // Fire off the attack.
             Cell[,] targetBoard = enemy.board.playBoard;
+
             firedAt.Add(shootHere);
+
             Attack(shootHere.row, shootHere.col);
 
-            //remove shot cell from HuntList and TargetList
+            // Remove the attacked cell from both lists.
             HuntList.Remove(shootHere);
             targetList.Remove(shootHere);
 
             Ship hitShip = targetBoard[shootHere.row, shootHere.col].ship;
-            if (difficulty == "Hard" && hitShip != null && !mainContext.game.gameIsOver)
+
+            if (difficulty == "Hard" &&
+                hitShip != null &&
+                !mainContext.game.gameIsOver)
             {
                 Target(shootHere, hitShip.IsSunk(targetBoard));
             }
@@ -84,62 +143,75 @@ namespace Game_Battleship
             return shootHere;
         }
 
-        //fills targetlist after hit; after second hit determines x/y
-        public void Target((int, int) position, bool shipSunk)
+        /*
+         * The hard CPU targets neighboring cells after hitting a ship.
+         * After multiple hits, it attempts to determine whether the
+         * ship is positioned horizontally or vertically.
+         *
+         * When a ship sinks, MopUp searches for another previously
+         * hit ship that has not been sunk. This prevents the CPU
+         * from forgetting about another damaged ship.
+         */
+        public void Target((int row, int col) position, bool shipSunk)
         {
             if (shipSunk)
             {
                 firstHitOnShip = (-1, -1);
-                targetList = new List<(int, int)>();
+                targetList.Clear();
 
-                //don't refill targetList based on sunken ship;
-                //exit method early instead.
+                // Check for another previously hit, unsunk ship.
+                (int row, int col) unsunkHitCell;
+
+                if (MopUp(enemy.board.playBoard, out unsunkHitCell))
+                {
+                    Target(unsunkHitCell, false);
+                }
+
                 return;
             }
 
+            int row = position.row;
+            int col = position.col;
 
-            var (row, col) = position;
             AddTarget(row - 1, col);
             AddTarget(row + 1, col);
             AddTarget(row, col - 1);
             AddTarget(row, col + 1);
 
-
-            if (firstHitOnShip == (-1, -1)) //new ship discovered
+            // First hit on a newly discovered ship.
+            if (firstHitOnShip == (-1, -1))
             {
                 firstHitOnShip = position;
             }
-            else    //another hit on current ship
+            else if (position != firstHitOnShip)
             {
-                List<(int, int)> wrongPositions = new List<(int, int)>();
-
-                if (position.Item1 == firstHitOnShip.Item1)
+                // Horizontal targeting.
+                if (row == firstHitOnShip.Item1)
                 {
-                    //logic to set targetList to only cells in same row
-                    foreach ((int, int) cell in targetList)
+                    for (int i = targetList.Count - 1; i >= 0; i--)
                     {
-                        if (cell.Item1 != firstHitOnShip.Item1)
-                        { wrongPositions.Add(cell); }
+                        if (targetList[i].row != firstHitOnShip.Item1)
+                        {
+                            targetList.RemoveAt(i);
+                        }
                     }
-
-                    foreach ((int, int) cell in wrongPositions)
-                    { targetList.Remove(cell); }
                 }
-                else
-                {
-                    //logic to set targetList to only cells in same column
-                    foreach ((int, int) cell in targetList)
-                    {
-                        if (cell.Item2 != firstHitOnShip.Item2)
-                        { wrongPositions.Add(cell); }
-                    }
 
-                    foreach ((int, int) cell in wrongPositions)
-                    { targetList.Remove(cell); }
+                // Vertical targeting.
+                else if (col == firstHitOnShip.Item2)
+                {
+                    for (int i = targetList.Count - 1; i >= 0; i--)
+                    {
+                        if (targetList[i].col != firstHitOnShip.Item2)
+                        {
+                            targetList.RemoveAt(i);
+                        }
+                    }
                 }
             }
         }
 
+        // Checks whether a cell is a valid target before it's added to targetList
         private void AddTarget(int row, int col)
         {
             if (IsValidTarget(row, col) && !targetList.Contains((row, col)))
@@ -148,6 +220,7 @@ namespace Game_Battleship
             }
         }
 
+        // Attacks first element of targetList
         public (int row, int col) TargetedAttack()
         {
             int attackRow = targetList[0].Item1;
@@ -155,6 +228,9 @@ namespace Game_Battleship
             return (attackRow, attackCol);
         }
 
+        // Uses huntList to methodically search the grid for enemy ships,
+        // with slight chance of firing at each of board to prevent
+        // the edges being safe until the end of the game.
         public (int row, int col) StrategicAttack()
         {
             //default to first tuple in HuntList
@@ -172,6 +248,7 @@ namespace Game_Battleship
             return (row, col);
         }
 
+        // Finds a random cell to attack, and attacks if it's a valid target
         public (int row, int col) RandomAttack()
         {
             bool foundTarget = false;
@@ -196,6 +273,8 @@ namespace Game_Battleship
             return (row, col);
         }
 
+        // Checks whether a cell is a valid target by ensuring it's on the grid,
+        // and has not already been attacked.
         private bool IsValidTarget(int row, int col)
         {
             Cell[,] targetBoard = enemy.board.playBoard;
@@ -259,19 +338,21 @@ namespace Game_Battleship
                 return distanceA.CompareTo(distanceB);
             });
         }
+
+        // Method for CPU to place ships
         public void ChoosePosition()
         {
             int shipsToPlace = board.fleet.Count - 1;
 
             while (shipsToPlace >= 0)
             {
-                (int row, int col) startPosition = 
+                (int row, int col) startPosition =
                     (rng.Next(0, 10), rng.Next(0, 10));
 
                 // Randomly choose vertical or horizontal
                 bool axis = (rng.Next(0, 2) == 0);
 
-                if (this.board.fleet[shipsToPlace].PlaceShip(this.board.playBoard, 
+                if (this.board.fleet[shipsToPlace].PlaceShip(this.board.playBoard,
                     startPosition, axis, difficulty == "Hard", out List<int[]> positions))
                 {
                     shipsToPlace--;
@@ -279,6 +360,32 @@ namespace Game_Battleship
             }
         }
 
-    }
+        /// <summary>
+        /// Searches the enemy board for a previously hit ship
+        /// that has not been sunk.
+        /// </summary>
+        public bool MopUp(Cell[,] enemyBoard, out (int row, int col) position)
+        {
+            for (int row = 0; row < enemyBoard.GetLength(0); row++)
+            {
+                for (int col = 0; col < enemyBoard.GetLength(1); col++)
+                {
+                    Cell cell = enemyBoard[row, col];
 
+                    if (cell.ContainsShip() && cell.isHit)
+                    {
+                        if (!cell.ship.IsSunk(enemyBoard))
+                        {
+                            position = (row, col);
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            position = (-1, -1);
+            return false;
+        }
+
+    }
 }
