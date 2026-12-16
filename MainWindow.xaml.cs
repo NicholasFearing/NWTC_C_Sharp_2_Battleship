@@ -64,12 +64,12 @@ namespace Game_Battleship
             player2Name = name2;
             player1Difficulty = difficulty1;
             player2Difficulty = difficulty2;
-            /*
+            
             Player1TargetTitle.Text = $"{GetPlayerName(1)} - Target Grid";
             Player1FleetTitle.Text = $"{GetPlayerName(1)} - Fleet Grid";
             Player2TargetTitle.Text = $"{GetPlayerName(2)} - Target Grid";
             Player2FleetTitle.Text = $"{GetPlayerName(2)} - Fleet Grid";
-            */
+            
             CreateLabels();
 
             // Create all four baords
