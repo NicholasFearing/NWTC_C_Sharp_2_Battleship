@@ -19,6 +19,7 @@ namespace Game_Battleship
     {
         public string Player1Name { get; private set; }
         public string Player2Name { get; private set; }
+
         // Human players have no difficulty
         public string Player1Difficulty { get; private set; }
         public string Player2Difficulty { get; private set; }

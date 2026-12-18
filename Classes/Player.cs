@@ -77,22 +77,5 @@ namespace Game_Battleship
 
             return attackHit;
         }
-
-        /// <summary>
-        /// Adds to the score field; left blank until we decide the details of the score system 
-        /// </summary>
-       /* public void AddScore(int)
-        { } */
-
-        /// runs when a player runs out of ships
-        /// not fully written yet
-        public bool hasLost()
-        {
-            bool hasLost = true;
-            ///display win/lose message, 
-            ///record player on leaderboard, 
-            ///reset to main screen
-            return hasLost;
-        }
     }
 }

@@ -13,17 +13,17 @@ namespace Game_Battleship
     /// Represents CPU players; inherits from player class
     /// </summary>
 
-    //AI needs to be fully functional by week 6 of class
-    //  & needs to be able to make random shots by week 4
-
     public class ComputerPlayer : Player
     {
-        //fields
+        // Fields
+
+        // Contains either Easy or Hard
         public string difficulty;
 
-        // Represents odds of Hard CPU aiming at edge of board.
+        // Represents odds of Hard CPU aiming at edge of board
         private readonly double chanceOfEdgeShot = .15;
 
+        // Random object which can be used as needed
         private Random rng = new Random();
 
         // Stores the CPU's potential attack coordinates. abdirahman 
@@ -31,25 +31,25 @@ namespace Game_Battleship
 
         // Stores the list of targetted positions adjacent to recent hit 
         private List<(int row, int col)> targetList = new List<(int row, int col)>();
+
+        // Contains cells which have been fired at
         private readonly HashSet<(int row, int col)> firedAt = new HashSet<(int row, int col)>();
 
-
-        // Stores first position in ship currently being targeted, or (-1, -1)
+        // Stores first position in ship currently being targeted, or (-1, -1) if no ship is targetted
         private (int, int) firstHitOnShip;
 
-        //methods
+        // Methods
+
+        // Constructor
         public ComputerPlayer(MainWindow main, string name, string difficulty)
             : base(main, name)
         {
-            //constructor
             this.difficulty = difficulty;
             this.firstHitOnShip = (-1, -1);
 
             CreateHuntList();
             SortHuntList();
         }
-
-        //methods
 
         /*
          * Easy CPU selects random attack positions.
@@ -63,9 +63,10 @@ namespace Game_Battleship
          */
         public (int row, int col) ChooseAttack()
         {
+            // Set up variable to contain coordinates to fire on
             (int row, int col) shootHere;
 
-            // Remove invalid hunt positions.
+            // Remove invalid hunt positions from huntList.
             for (int i = HuntList.Count - 1; i >= 0; i--)
             {
                 if (!IsValidTarget(HuntList[i].row, HuntList[i].col))
@@ -74,7 +75,7 @@ namespace Game_Battleship
                 }
             }
 
-            // Remove invalid targeted positions.
+            // Remove invalid targeted positions from targetList.
             for (int i = targetList.Count - 1; i >= 0; i--)
             {
                 if (!IsValidTarget(targetList[i].row, targetList[i].col))
@@ -83,38 +84,48 @@ namespace Game_Battleship
                 }
             }
 
+            // Fire a random attack if CPU is set to Easy
             if (difficulty == "Easy")
             {
                 shootHere = RandomAttack();
             }
             else
             {
-                // Rebuild targeting if the CPU loses its current target.
-                if (firstHitOnShip != (-1, -1) &&
-                    targetList.Count == 0)
+                // CPU is set to hard
+
+                // Rebuild targeting if the CPU sinks
+                // a second ship discovered while attacking another ship
+                if (firstHitOnShip != (-1, -1) && targetList.Count == 0)
                 {
                     (int row, int col) previousHit = firstHitOnShip;
 
+                    // Reset first hit on ship variable
                     firstHitOnShip = (-1, -1);
 
+                    // Build targetList around the first hit on the initial ship
                     Target(previousHit, false);
                 }
 
                 // Select the next attack.
                 if (targetList.Count > 0)
                 {
+                    // If the targetList has coordinates in it, aim at the first element
                     shootHere = TargetedAttack();
                 }
                 else
                 {
+                    // If targetList is empty, reset firstHit variable
                     firstHitOnShip = (-1, -1);
 
+                    // And take aim at element in huntList if it contains anything
                     if (HuntList.Count > 0)
                     {
                         shootHere = StrategicAttack();
                     }
                     else
                     {
+                        // If an edge-case bug allows the huntList to be depleted
+                        // before the game ends, aim randomly
                         shootHere = RandomAttack();
                     }
                 }
@@ -122,9 +133,7 @@ namespace Game_Battleship
 
             // Fire off the attack.
             Cell[,] targetBoard = enemy.board.playBoard;
-
             firedAt.Add(shootHere);
-
             Attack(shootHere.row, shootHere.col);
 
             // Remove the attacked cell from both lists.
@@ -133,6 +142,7 @@ namespace Game_Battleship
 
             Ship hitShip = targetBoard[shootHere.row, shootHere.col].ship;
 
+            // Hard CPU will target any ship hit
             if (difficulty == "Hard" &&
                 hitShip != null &&
                 !mainContext.game.gameIsOver)
@@ -154,6 +164,7 @@ namespace Game_Battleship
          */
         public void Target((int row, int col) position, bool shipSunk)
         {
+            // Reset targeting when the hit ship sinks
             if (shipSunk)
             {
                 firstHitOnShip = (-1, -1);
@@ -162,6 +173,7 @@ namespace Game_Battleship
                 // Check for another previously hit, unsunk ship.
                 (int row, int col) unsunkHitCell;
 
+                // If another damaged ship is found, target it
                 if (MopUp(enemy.board.playBoard, out unsunkHitCell))
                 {
                     Target(unsunkHitCell, false);
@@ -173,6 +185,7 @@ namespace Game_Battleship
             int row = position.row;
             int col = position.col;
 
+            // Add adjacent cells to targetList
             AddTarget(row - 1, col);
             AddTarget(row + 1, col);
             AddTarget(row, col - 1);
@@ -185,9 +198,10 @@ namespace Game_Battleship
             }
             else if (position != firstHitOnShip)
             {
-                // Horizontal targeting.
+                // Horizontal targeting
                 if (row == firstHitOnShip.Item1)
                 {
+                    // Remove targets that are not in the same row
                     for (int i = targetList.Count - 1; i >= 0; i--)
                     {
                         if (targetList[i].row != firstHitOnShip.Item1)
@@ -200,6 +214,7 @@ namespace Game_Battleship
                 // Vertical targeting.
                 else if (col == firstHitOnShip.Item2)
                 {
+                    // Remove targets that are not in the same column
                     for (int i = targetList.Count - 1; i >= 0; i--)
                     {
                         if (targetList[i].col != firstHitOnShip.Item2)
@@ -211,7 +226,11 @@ namespace Game_Battleship
             }
         }
 
-        // Checks whether a cell is a valid target before it's added to targetList
+        /// <summary>
+        /// Checks whether a cell is a valid target before it's added to targetList
+        /// </summary>
+        /// <param name="row"> Row of cell to be checked. </param>
+        /// <param name="col"> Column of cell to be checked. </param>
         private void AddTarget(int row, int col)
         {
             if (IsValidTarget(row, col) && !targetList.Contains((row, col)))
@@ -220,7 +239,10 @@ namespace Game_Battleship
             }
         }
 
-        // Attacks first element of targetList
+        /// <summary>
+        /// Attacks first element of targetList
+        /// </summary>
+        /// <returns> Coordinates of first element in targetList. </returns>
         public (int row, int col) TargetedAttack()
         {
             int attackRow = targetList[0].Item1;
@@ -228,12 +250,12 @@ namespace Game_Battleship
             return (attackRow, attackCol);
         }
 
-        // Uses huntList to methodically search the grid for enemy ships,
-        // with slight chance of firing at each of board to prevent
-        // the edges being safe until the end of the game.
+        /// Uses huntList to methodically search the grid for enemy ships,
+        /// with slight chance of firing at each of board to prevent
+        /// the edges being safe until the end of the game.
         public (int row, int col) StrategicAttack()
         {
-            //default to first tuple in HuntList
+            // Default to first tuple in HuntList
             int row = HuntList[0].Item1;
             int col = HuntList[0].Item2;
 
@@ -248,7 +270,10 @@ namespace Game_Battleship
             return (row, col);
         }
 
-        // Finds a random cell to attack, and attacks if it's a valid target
+        /// <summary>
+        /// Finds a random cell to attack, and attacks if it's a valid target
+        /// </summary>
+        /// <returns> Coordinates of cell to attack. </returns>
         public (int row, int col) RandomAttack()
         {
             bool foundTarget = false;
@@ -264,10 +289,10 @@ namespace Game_Battleship
 
                 if (IsValidTarget(row, col))
                 {
-                    //this is a valid target
+                    // This is a valid target
                     foundTarget = true;
                 }
-                //else continue loop to find valid target
+                // Else continue loop to find valid target
             }
 
             return (row, col);
@@ -339,11 +364,16 @@ namespace Game_Battleship
             });
         }
 
-        // Method for CPU to place ships
+        /// <summary>
+        /// Method for CPU to place ships
+        /// </summary>
         public void ChoosePosition()
         {
+            // Stores index of next ship to place
             int shipsToPlace = board.fleet.Count - 1;
 
+            // Loop until all ships in the fleet are placed on the board,
+            // choosing random positioning on the grid
             while (shipsToPlace >= 0)
             {
                 (int row, int col) startPosition =
@@ -352,6 +382,8 @@ namespace Game_Battleship
                 // Randomly choose vertical or horizontal
                 bool axis = (rng.Next(0, 2) == 0);
 
+                // Attempt to place the current ship, then move to next ship if successful.
+                // Else return to start of while loop and try new coordinates until successful.
                 if (this.board.fleet[shipsToPlace].PlaceShip(this.board.playBoard,
                     startPosition, axis, difficulty == "Hard", out List<int[]> positions))
                 {
@@ -366,8 +398,10 @@ namespace Game_Battleship
         /// </summary>
         public bool MopUp(Cell[,] enemyBoard, out (int row, int col) position)
         {
+            // Scan each cell of the enemy board
             for (int row = 0; row < enemyBoard.GetLength(0); row++)
             {
+                // Check whether the cell contains a hit ship that is still unsunk
                 for (int col = 0; col < enemyBoard.GetLength(1); col++)
                 {
                     Cell cell = enemyBoard[row, col];
@@ -376,6 +410,7 @@ namespace Game_Battleship
                     {
                         if (!cell.ship.IsSunk(enemyBoard))
                         {
+                            // Return true, with the position of the unsunk ship
                             position = (row, col);
                             return true;
                         }
@@ -383,6 +418,7 @@ namespace Game_Battleship
                 }
             }
 
+            // No unsunk hit ships were found
             position = (-1, -1);
             return false;
         }

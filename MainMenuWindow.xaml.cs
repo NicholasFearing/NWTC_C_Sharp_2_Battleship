@@ -27,13 +27,13 @@ namespace Game_Battleship
 
         private void MenuQuitButton_Click(object sender, RoutedEventArgs e)
         {
-            //closes the program
+            // Closes the program
             Application.Current.Shutdown();
         }
 
         private void MenuAboutButton_Click(object sender, RoutedEventArgs e)
         {
-            //show information regarding developers, version
+            // Show information regarding developers, version
             AboutWindow about = new AboutWindow();
 
             about.Owner = this;
@@ -64,7 +64,7 @@ namespace Game_Battleship
 
         private void ScoreboardButton_Click(object sender, RoutedEventArgs e)
         {
-            /// to display scores in file created by ScoreboardData.cs
+            /// Display scores in file created by ScoreboardData.cs
             ScoreboardWindow scores = new ScoreboardWindow();
             scores.Show();
         }
