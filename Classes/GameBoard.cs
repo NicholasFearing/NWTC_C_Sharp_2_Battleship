@@ -28,7 +28,6 @@ namespace Game_Battleship
             playBoard = new Cell[rows, columns];
 
             // Creates list to contain ships
-            //      this needs to be filled in
             fleet = new List<Ship>()
             {
                 new Ship(main, "Carrier", 5),
@@ -54,89 +53,6 @@ namespace Game_Battleship
                     // Creates an empty cell for the Player.
                     playBoard[row, column] = new Cell();
                 }
-            }
-        }
-
-        // allows us to generate random positions
-        private Random random = new Random();
-
-
-        public void RandomEnemyShip(Ship ship)
-        {
-            bool shipPlaced = false;
-
-            while (!shipPlaced)
-            {
-                // Choose a random starting position.
-                int row = random.Next(0, rows);
-                int column = random.Next(0, columns);
-
-                // Choose a random direction.
-                bool horizontal = random.Next(0, 2) == 0;
-
-                // Check whether the ship fits.
-                if (horizontal && column + ship.size > columns)
-                {
-                    continue;
-                }
-
-                if (!horizontal && row + ship.size > rows)
-                {
-                    continue;
-                }
-
-                // Check whether another ship occupies these cells.
-                bool canPlace = true;
-
-                for (int i = 0; i < ship.size; i++)
-                {
-                    int newRow = row;
-                    int newColumn = column;
-
-                    if (horizontal)
-                    {
-                        newColumn += i;
-                    }
-                    else
-                    {
-                        newRow += i;
-                    }
-
-                    if (playBoard[newRow, newColumn].ship != null)
-                    {
-                        canPlace = false;
-                        break;
-                    }
-                }
-
-                // Try another position if cells are occupied.
-                if (!canPlace)
-                {
-                    continue;
-                }
-
-                // Place the ship.
-                for (int i = 0; i < ship.size; i++)
-                {
-                    int newRow = row;
-                    int newColumn = column;
-
-                    if (horizontal)
-                    {
-                        newColumn += i;
-                    }
-                    else
-                    {
-                        newRow += i;
-                    }
-
-                    playBoard[newRow, newColumn].ship = ship;
-
-                    ship.positions.Add(new int[] { newRow, newColumn });
-                }
-
-                fleet.Add(ship);
-                shipPlaced = true;
             }
         }
     }

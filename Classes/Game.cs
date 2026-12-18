@@ -28,7 +28,7 @@ namespace Game_Battleship
         // Stores the winner, or null if nobody has won.
         public Player? winner;
 
-        //stores the loser, or null if game ongoing
+        // Stores the loser, or null if game ongoing
         public Player? loser;
 
         // Constructor: Initializes a new game.
@@ -62,7 +62,9 @@ namespace Game_Battleship
             winner = null;
         }
 
-        //Starts or restarts the game.
+        /// <summary>
+        /// Starts or restarts the game.
+        /// </summary>
         public void StartGame()
         {
             // Resets the turn counter.
@@ -84,15 +86,11 @@ namespace Game_Battleship
             // Resets both players' shot counters.
             p1.shotsFired = 0;
             p2.shotsFired = 0;
-
-            /* This section will be fleshed out next week; it will check if
-                it needs to set ship positions still or if it's attacking, 
-                then run the appropriate logic. */
-            if (currentplayer.GetType() == typeof(ComputerPlayer))
-            { }
         }
 
-        // Switches between Player 1 and Player 2.
+        /// <summary>
+        /// Switches between Player 1 and Player 2.
+        /// </summary>
         public void SwitchTurn()
         {
             // Do not switch turns after the game ends.
@@ -108,7 +106,9 @@ namespace Game_Battleship
             num_turns++;
         }
 
-        // Records the winner and ends the game.
+        /// <summary>
+        /// Records the winner and ends the game.
+        /// </summary>
         public void CheckWinner()
         {
             // Prevents recording the same game result more than once.
