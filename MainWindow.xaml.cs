@@ -26,16 +26,10 @@ namespace Game_Battleship
 
         // Tracks whether the player has fired this turn
         private bool shotFiredThisTurn = false;
-        private readonly DispatcherTimer computerTurnTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(135.0)
-        };
+        private readonly DispatcherTimer computerTurnTimer = new DispatcherTimer();
 
         private bool battleStarted;
-        private readonly DispatcherTimer placementTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(900)
-        };
+        private readonly DispatcherTimer placementTimer = new DispatcherTimer();
 
         //TODO these can probably be refactored out
         //by accessing currentPlayer.Name and currentPlayer.enemy.Name
@@ -47,11 +41,14 @@ namespace Game_Battleship
         //the instance of the game
         public Game game;
 
-        public (int, int) focus;
-
         public MainWindow(string name1, string name2, string difficulty1, string difficulty2)
         {
             InitializeComponent();
+#if DEBUG
+            PreviewKeyDown += ToggleFastTestMode;
+            FastTestModeCheckBox.Checked += UpdatePlacementDelay;
+            FastTestModeCheckBox.Unchecked += UpdatePlacementDelay;
+#endif
             computerTurnTimer.Tick += ComputerTurnTimer_Tick;
             placementTimer.Tick += PlacementTimer_Tick;
             Closed += (_, _) =>
@@ -72,7 +69,7 @@ namespace Game_Battleship
             
             CreateLabels();
 
-            // Create all four baords
+            // Create all four boards
             CreateBoard(Player1TopGrid);
             CreateBoard(Player1BottomGrid);
             CreateBoard(Player2TopGrid);
@@ -219,9 +216,11 @@ namespace Game_Battleship
             AttackResultText.Foreground = isHit ? Brushes.DarkRed : Brushes.DarkSlateGray;
         }
 
-        public void DisplaySunkMessage(string shipName)
+        public void DisplaySunkMessage(Player attacker, string shipName)
         {
-            // Ship shows the sinking popup.
+            int shooter = attacker == game.p1 ? 1 : 2;
+            SunkShipText.Text = $"{GetPlayerName(shooter)} sunk the {shipName}.";
+            SunkShipText.Visibility = Visibility.Visible;
         }
 
         // Announce the winner and end the game
@@ -296,96 +295,61 @@ namespace Game_Battleship
             }
 
             Button button = (Button)sender;
+            var (row, col) = ((int, int))button.Tag;
+            var board = (UniformGrid)button.Parent;
+            if (battleStarted && board == GetBoardGrid(displayedPlayer, true) && board.IsHitTestVisible)
+            {
+                FireHumanShot(button, row, col);
+            }
+            else if (!battleStarted && board == GetBoardGrid(displayedPlayer, false))
+            {
+                PlaceHumanShip(row, col);
+            }
+        }
 
-            var (row, col) =
-                ((int, int))button.Tag;
-
-            UniformGrid board =
-                (UniformGrid)button.Parent;
-
-            bool isTargetGrid = board == Player1TopGrid || board == Player2TopGrid;
-
-            // Only use the Fleet Grid during placement
-            if (!isTargetGrid && (battleStarted || board != GetBoardGrid(displayedPlayer, false)))
+        private void PlaceHumanShip(int row, int col)
+        {
+            Ship ship = game.currentplayer.board.fleet.Find(candidate => candidate.name == ShipSelector.Text);
+            bool vertical = VerticalOption.IsChecked == true;
+            if (ship == null || !ship.PlaceShip(game.currentplayer.board.playBoard, (row, col), vertical,
+                hardCPU: false, out List<int[]> positions))
             {
                 return;
             }
 
-            this.focus = (row, col);
-
-            // Fire at the clicked square on the Target Grid.
-            if (isTargetGrid)
+            foreach (int[] cell in positions)
             {
-                if (!battleStarted || !board.IsHitTestVisible)
-                {
-                    return;
-                }
+                SetCellColor(displayedPlayer, false, cell[0], cell[1], Brushes.Snow);
+            }
 
-                if (button.Background == Brushes.Red || button.Background == Brushes.Gray)
-                {
-                    ShowHumanTurn("You already fired at this square.");
-                    return;
-                }
-
-                // Prevent more than one shot per turn
-                if (shotFiredThisTurn)
-                {
-                    ShowHumanTurn("You have already fired this turn.");
-                    return;
-                }
-
-                FireHumanShot(row, col);
+            int placedShipIndex = ShipSelector.SelectedIndex;
+            ShipSelector.Items.RemoveAt(placedShipIndex);
+            if (ShipSelector.Items.Count > 0)
+            {
+                ShipSelector.SelectedIndex = placedShipIndex % ShipSelector.Items.Count;
             }
             else
             {
-                // Bottom board is for ship placement
-                Ship currentShip = new Ship(this);
-
-                //find ship in dropdown
-                foreach (Ship ship in (displayedPlayer == 1 ? game.p1 : game.p2).board.fleet)
-                {
-                    if (this.ShipSelector.Text == ship.name)
-                    {
-                        currentShip = ship;
-                    }
-                }
-
-                //this checks that an empty line in the dropdown
-                //isn't being placed as a ship with size = 0
-                if (currentShip.size > 0)
-                {
-                    bool axis = (VerticalOption.IsChecked == true);
-                    if (currentShip.PlaceShip(game.currentplayer.board.playBoard, focus, axis, 
-                        (game.currentplayer is Game_Battleship.ComputerPlayer cpu && cpu.difficulty == "Hard"),
-                        out List<int[]> positions))
-                    {
-                        foreach (int[] cell in positions)
-                        {
-                            SetCellColor(displayedPlayer, false, cell[0], cell[1], Brushes.Snow);
-                        }
-
-                        // Remove the placed ship and select the next one
-                        int placedShipIndex = ShipSelector.SelectedIndex;
-                        ShipSelector.Items.RemoveAt(placedShipIndex);
-
-                        if (ShipSelector.Items.Count > 0)
-                        {
-                            ShipSelector.SelectedIndex = placedShipIndex % ShipSelector.Items.Count;
-                        }
-                        else
-                        {
-                            ShipPlacementControls.IsEnabled = false;
-                            StatusText.Text = $"{GetPlayerName(displayedPlayer)}'s fleet is ready.";
-                            placementTimer.Start();
-                        }
-                    }
-                }
+                PauseAfterPlacement($"{GetPlayerName(displayedPlayer)}'s fleet is ready.");
             }
         }
 
-        private void FireHumanShot(int row, int col)
+        private void FireHumanShot(Button target, int row, int col)
         {
+            if (target.Background == Brushes.Red || target.Background == Brushes.Gray)
+            {
+                ShowHumanTurn("You already fired at this square.");
+                return;
+            }
+
+            if (shotFiredThisTurn)
+            {
+                ShowHumanTurn("You have already fired this turn.");
+                return;
+            }
+
             shotFiredThisTurn = true;
+            SunkShipText.Visibility = Visibility.Hidden;
 
             Player attacker = game.currentplayer;
             attacker.Attack(row, col);
@@ -418,9 +382,8 @@ namespace Game_Battleship
                 SetCellColor(defenderNumber, false, row, col, isHit ? Brushes.Red : Brushes.Gray);
             }
 
-            string shooter = attacker is ComputerPlayer ? "Computer" : "Player";
             string result = isHit ? "hit" : "missed";
-            AttackResultText.Text = $"Last shot: {shooter} {attackerNumber} {result} at {(char)('A' + col)}{row + 1}.";
+            AttackResultText.Text = $"Last shot: {GetPlayerName(attackerNumber)} {result} at {(char)('A' + col)}{row + 1}.";
         }
 
         private bool TryPlaceComputerFleet(Player player, int playerNumber)
@@ -442,6 +405,39 @@ namespace Game_Battleship
             return true;
         }
 
+        private bool FastTestMode => FastTestModeCheckBox.IsChecked == true;
+        private TimeSpan PlacementDelay => TimeSpan.FromSeconds(FastTestMode ? 1 : 4);
+
+#if DEBUG
+        private void ToggleFastTestMode(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.F5)
+            {
+                return;
+            }
+
+            e.Handled = true;
+            if (!e.IsRepeat)
+            {
+                FastTestModeCheckBox.Visibility = FastTestModeCheckBox.Visibility == Visibility.Visible
+                    ? Visibility.Collapsed : Visibility.Visible;
+            }
+        }
+
+        private void UpdatePlacementDelay(object sender, RoutedEventArgs e)
+        {
+            placementTimer.Interval = PlacementDelay;
+        }
+#endif
+
+        private void PauseAfterPlacement(string message)
+        {
+            ShipPlacementControls.IsEnabled = false;
+            StatusText.Text = message;
+            placementTimer.Interval = PlacementDelay;
+            placementTimer.Start();
+        }
+
         private void PlacementTimer_Tick(object sender, EventArgs e)
         {
             placementTimer.Stop();
@@ -460,7 +456,14 @@ namespace Game_Battleship
             game.currentplayer = game.p2;
             if (TryPlaceComputerFleet(game.p2, 2))
             {
-                StartBattle();
+                if (game.p1 is ComputerPlayer)
+                {
+                    PauseAfterPlacement("Both fleets are ready.");
+                }
+                else
+                {
+                    StartBattle();
+                }
                 return;
             }
 
@@ -497,6 +500,7 @@ namespace Game_Battleship
             Player1AttackPanel.Visibility = Visibility.Visible;
             Player2AttackPanel.Visibility = Visibility.Visible;
             AttackResultText.Visibility = Visibility.Visible;
+            SunkShipText.Visibility = Visibility.Hidden;
 
             // Hide ship placement controls
             ShipPlacementControls.Visibility = Visibility.Collapsed;
@@ -520,6 +524,8 @@ namespace Game_Battleship
             if (player is ComputerPlayer computer)
             {
                 StatusText.Text = $"Computer {playerNumber} ({computer.difficulty}) is taking its turn.";
+                computerTurnTimer.Interval = TimeSpan.FromMilliseconds(
+                    FastTestMode && player.enemy is ComputerPlayer ? 135 : 800);
                 computerTurnTimer.Start();
             }
             else if (player.enemy is ComputerPlayer)
@@ -567,6 +573,7 @@ namespace Game_Battleship
                 ShowPlayerBoards(computer == game.p1 ? 1 : 2);
             }
 
+            SunkShipText.Visibility = Visibility.Hidden;
             var (row, col) = computer.ChooseAttack();
             ShowShot(computer, row, col);
 
@@ -602,6 +609,10 @@ namespace Game_Battleship
             TopControls.IsEnabled = false;
             BoardsContainer.Visibility = Visibility.Hidden;
             AttackResultText.Text = "";
+            if (battleStarted)
+            {
+                SunkShipText.Visibility = Visibility.Hidden;
+            }
 
             TurnOverlay.Visibility = Visibility.Visible;
             ReadyButton.Focus();
