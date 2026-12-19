@@ -20,27 +20,42 @@ namespace Game_Battleship
 {
     public partial class MainWindow : Window
     {
+        // Fields
+
         // Tracks which players boards are being shown
         private int displayedPlayer = 1;
         private int nextDisplayedPlayer = 1;
 
         // Tracks whether the player has fired this turn
         private bool shotFiredThisTurn = false;
-        private readonly DispatcherTimer computerTurnTimer = new DispatcherTimer();
 
-        private bool battleStarted;
+        // Timers for when to switch computer turns and close ship placement
+        private readonly DispatcherTimer computerTurnTimer = new DispatcherTimer();
         private readonly DispatcherTimer placementTimer = new DispatcherTimer();
 
-        //TODO these can probably be refactored out
-        //by accessing currentPlayer.Name and currentPlayer.enemy.Name
+        // Debug fastCPUMode flag
+        private bool FastTestMode => FastTestModeCheckBox.IsChecked == true;
+
+        // Delay for CPU in fastCPUMode
+        private TimeSpan PlacementDelay => TimeSpan.FromSeconds(FastTestMode ? 1 : 4);
+
+        // Tracks whether the battle has begun
+        private bool battleStarted;
+
+        // Player names
         private string player1Name;
         private string player2Name;
+
+        // Player difficulties
         private readonly string player1Difficulty;
         private readonly string player2Difficulty;
 
-        //the instance of the game
+        // The instance of the game
         public Game game;
 
+        //Methods
+
+        // Constructor
         public MainWindow(string name1, string name2, string difficulty1, string difficulty2)
         {
             InitializeComponent();
@@ -145,6 +160,11 @@ namespace Game_Battleship
                 Player2BottomRowLabels);
         }
 
+        /// <summary>
+        /// Creates label for UI
+        /// </summary>
+        /// <param name="text"></param>
+        /// <returns></returns>
         private TextBlock MakeLabel(string text)
         {
             return new TextBlock
@@ -203,7 +223,7 @@ namespace Game_Battleship
             button.Background = color;
         }
 
-        // Display whether an attack was a hit or miss
+        /// Display whether an attack was a hit or miss
         private void DisplayAttackResult(
             int playerNumber,
             int row,
@@ -216,6 +236,7 @@ namespace Game_Battleship
             AttackResultText.Foreground = isHit ? Brushes.DarkRed : Brushes.DarkSlateGray;
         }
 
+        // Inform player a ship was sunk
         public void DisplaySunkMessage(Player attacker, string shipName)
         {
             int shooter = attacker == game.p1 ? 1 : 2;
@@ -274,6 +295,7 @@ namespace Game_Battleship
             StatusText.Text = $"{GetPlayerName(playerNumber)}'s boards.";
         }
 
+        // Return the name of the player whose ID number (1 or 2) is given
         private string GetPlayerName(int playerNumber)
         {
             if (playerNumber == 1)
@@ -284,19 +306,25 @@ namespace Game_Battleship
             return player2Difficulty == null ? player2Name : "Computer 2";
         }
 
-        // All the buttons use this one method
+        /// <summary>
+        /// Method used by all 100 cell buttons on each grid.
+        /// </summary>
         private void Cell_Click(
             object sender, RoutedEventArgs e)
         {
-            if (game == null || game.gameIsOver || game.currentplayer is ComputerPlayer || placementTimer.IsEnabled ||
-                TurnOverlay.Visibility == Visibility.Visible)
+            if (game == null || game.gameIsOver || game.currentplayer is ComputerPlayer || 
+                placementTimer.IsEnabled || TurnOverlay.Visibility == Visibility.Visible)
             {
+                // Do nothing and return if any of the above conditions are true
                 return;
             }
 
+            // Set up variables
             Button button = (Button)sender;
             var (row, col) = ((int, int))button.Tag;
             var board = (UniformGrid)button.Parent;
+
+            // Determine whether the click is to attack the enemy board or place a ship
             if (battleStarted && board == GetBoardGrid(displayedPlayer, true) && board.IsHitTestVisible)
             {
                 FireHumanShot(button, row, col);
@@ -307,41 +335,57 @@ namespace Game_Battleship
             }
         }
 
+        /// <summary>
+        /// Places the selected ship for a human player at the given coordinates
+        /// </summary>
         private void PlaceHumanShip(int row, int col)
         {
+            // Find the selected ship and check orientation
             Ship ship = game.currentplayer.board.fleet.Find(candidate => candidate.name == ShipSelector.Text);
             bool vertical = VerticalOption.IsChecked == true;
+
             if (ship == null || !ship.PlaceShip(game.currentplayer.board.playBoard, (row, col), vertical,
                 hardCPU: false, out List<int[]> positions))
             {
+                // Return and do nothing if ship is null or could not be placed
                 return;
             }
 
+            // Highlight cells holding the placed ship on the player's board
             foreach (int[] cell in positions)
             {
                 SetCellColor(displayedPlayer, false, cell[0], cell[1], Brushes.Snow);
             }
 
+            // Remove the placed ship from the selector dropdown
             int placedShipIndex = ShipSelector.SelectedIndex;
             ShipSelector.Items.RemoveAt(placedShipIndex);
+
             if (ShipSelector.Items.Count > 0)
             {
+                // Select the next available ship
                 ShipSelector.SelectedIndex = placedShipIndex % ShipSelector.Items.Count;
             }
             else
             {
+                // Pause momentarily after all ships are placed
                 PauseAfterPlacement($"{GetPlayerName(displayedPlayer)}'s fleet is ready.");
             }
         }
 
+        /// <summary>
+        /// Process a human player's shot at the selected target grid cell
+        /// </summary>
         private void FireHumanShot(Button target, int row, int col)
         {
+            // Prevent firing at an already attacked square
             if (target.Background == Brushes.Red || target.Background == Brushes.Gray)
             {
                 ShowHumanTurn("You already fired at this square.");
                 return;
             }
 
+            // Prevent firing more than once per turn
             if (shotFiredThisTurn)
             {
                 ShowHumanTurn("You have already fired this turn.");
@@ -351,10 +395,12 @@ namespace Game_Battleship
             shotFiredThisTurn = true;
             SunkShipText.Visibility = Visibility.Hidden;
 
+            // Execute the attack and display the result
             Player attacker = game.currentplayer;
             attacker.Attack(row, col);
             ShowShot(attacker, row, col);
 
+            // Check whether the shot ended the game
             game.CheckWinner();
 
             if (game.gameIsOver)
@@ -363,19 +409,24 @@ namespace Game_Battleship
             }
             else
             {
+                // Enable EndTurnButton so human player can pass control to the other player
                 ShowHumanTurn("Select End Turn.");
                 EndTurnButton.IsEnabled = true;
                 EndTurnButton.Focus();
             }
         }
 
-
+        /// <summary>
+        /// Update the UI boards and status text to reflect an attack
+        /// </summary>
         private void ShowShot(Player attacker, int row, int col)
         {
             int attackerNumber = attacker == game.p1 ? 1 : 2;
             bool isHit = attacker.enemy.board.playBoard[row, col].isHit;
             DisplayAttackResult(attackerNumber, row, col, isHit);
 
+            // Reveal shot on defender's board if it was a hit,
+            // or if fired by a CPU
             if (isHit || attacker is ComputerPlayer)
             {
                 int defenderNumber = attackerNumber == 1 ? 2 : 1;
@@ -386,6 +437,9 @@ namespace Game_Battleship
             AttackResultText.Text = $"Last shot: {GetPlayerName(attackerNumber)} {result} at {(char)('A' + col)}{row + 1}.";
         }
 
+        /// <summary>
+        /// Places ships automatically if the given player is a CPU
+        /// </summary>
         private bool TryPlaceComputerFleet(Player player, int playerNumber)
         {
             if (player is not ComputerPlayer computer)
@@ -393,6 +447,7 @@ namespace Game_Battleship
                 return false;
             }
 
+            // CPU chooses ship positions and colors the ship cells on its board
             computer.ChoosePosition();
             foreach (Ship ship in computer.board.fleet)
             {
@@ -405,10 +460,9 @@ namespace Game_Battleship
             return true;
         }
 
-        private bool FastTestMode => FastTestModeCheckBox.IsChecked == true;
-        private TimeSpan PlacementDelay => TimeSpan.FromSeconds(FastTestMode ? 1 : 4);
 
 #if DEBUG
+        // Toggle visibility of fast test mode checkbox when F5 is pressed
         private void ToggleFastTestMode(object sender, KeyEventArgs e)
         {
             if (e.Key != Key.F5)
@@ -424,12 +478,14 @@ namespace Game_Battleship
             }
         }
 
+        // Change CPU timer when fast mode flag enabled
         private void UpdatePlacementDelay(object sender, RoutedEventArgs e)
         {
             placementTimer.Interval = PlacementDelay;
         }
 #endif
 
+        // Pause momentarily after ships are placed.
         private void PauseAfterPlacement(string message)
         {
             ShipPlacementControls.IsEnabled = false;
@@ -438,6 +494,7 @@ namespace Game_Battleship
             placementTimer.Start();
         }
 
+        // Controls handoff between first player's ship placement screen and second player's.
         private void PlacementTimer_Tick(object sender, EventArgs e)
         {
             placementTimer.Stop();
@@ -451,6 +508,8 @@ namespace Game_Battleship
             }
         }
 
+        // If player 2 is a CPU, fleet is placed automatically;
+        // otherwise, ShipSelector is reloaded for player 2.
         private void PlaceSecondFleet(bool showHandoff)
         {
             game.currentplayer = game.p2;
@@ -485,12 +544,14 @@ namespace Game_Battleship
             }
         }
 
+        // Display the given player's boards and prompt them to place ships
         private void ShowPlacementBoards(int playerNumber)
         {
             ShowPlayerBoards(playerNumber);
             StatusText.Text = $"{GetPlayerName(playerNumber)}, place your ships.";
         }
 
+        // Transition the UI from ship placement to battle mode
         private void StartBattle()
         {
             battleStarted = true;
@@ -512,6 +573,7 @@ namespace Game_Battleship
             BeginBattleTurn(starting: true);
         }
 
+        // Set up each turn in battle mode
         private void BeginBattleTurn(bool starting = false)
         {
             Player player = game.currentplayer;
@@ -543,12 +605,14 @@ namespace Game_Battleship
             }
         }
 
+        // Update the status text with the current player's name, and prompt them
         private void ShowHumanTurn(string message)
         {
             int playerNumber = game.currentplayer == game.p1 ? 1 : 2;
             StatusText.Text = $"{GetPlayerName(playerNumber)}'s turn. {message}";
         }
 
+        // Controls whether target grid input is enabled
         private void SetTargetGridInput(bool allowInput)
         {
             Player1TopGrid.IsHitTestVisible = allowInput && game.currentplayer == game.p1;
@@ -559,6 +623,7 @@ namespace Game_Battleship
                 Player2TopGrid.IsHitTestVisible ? KeyboardNavigationMode.Continue : KeyboardNavigationMode.None);
         }
 
+        // Execute CPU player's attack after the turn delay ends
         private void ComputerTurnTimer_Tick(object sender, EventArgs e)
         {
             computerTurnTimer.Stop();
@@ -587,6 +652,7 @@ namespace Game_Battleship
             AdvanceBattleTurn();
         }
 
+        // Check that game is not over before switching turns
         private void AdvanceBattleTurn()
         {
             if (!game.gameIsOver)
@@ -670,6 +736,7 @@ namespace Game_Battleship
             OpenWindow(new MainMenuWindow());
         }
 
+        // Initialize a new round of battleship
         private void NewGame_Click(object sender, RoutedEventArgs e)
         {
             PlayerSetupWindow setup = new PlayerSetupWindow();
@@ -685,6 +752,7 @@ namespace Game_Battleship
             }
         }
 
+        // Open the window passed as argument
         private void OpenWindow(Window window)
         {
             Application.Current.MainWindow = window;
@@ -693,6 +761,7 @@ namespace Game_Battleship
             Close();
         }
 
+        // Show scoreboard
         private void ShowScoreboard_Click(object sender, RoutedEventArgs e)
         {
             ScoreboardWindow scores = new ScoreboardWindow();
@@ -707,7 +776,7 @@ namespace Game_Battleship
             Application.Current.Shutdown();
         }
 
-        // About popup
+        // About pop-up
         private void AboutGame_Click(
             object sender, RoutedEventArgs e)
         {
@@ -717,6 +786,7 @@ namespace Game_Battleship
             about.ShowDialog();
         }
 
+        // Window load event
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
             game = new Game(this, player1Name, player2Name, player1Difficulty, player2Difficulty);

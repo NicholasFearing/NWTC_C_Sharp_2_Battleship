@@ -13,7 +13,7 @@ namespace Game_Battleship
     /// </summary>
     public class Player
     {
-        //fields
+        // Fields
         public string name;
 
         public int score;
@@ -22,13 +22,12 @@ namespace Game_Battleship
 
         public GameBoard board;
 
-        //this will soon be deleted in the clean-up
         public MainWindow mainContext;
 
-        //reference to opposing player instance
+        // Reference to opposing player instance
         public Player enemy;
 
-        ///constructor
+        /// Constructor
         public Player(MainWindow main, String PlayerName)
         {
             name = PlayerName;
@@ -39,7 +38,7 @@ namespace Game_Battleship
             mainContext = main;
         }
 
-        //methods
+        // Methods
 
         /// <summary>
         /// Method for executing an attack
@@ -54,25 +53,21 @@ namespace Game_Battleship
             // Increases the player's total shots fired.
             shotsFired++;
 
-            //if the chosen cell has a ship on it, it is hit
+            // If the chosen cell has a ship on it, it is hit
             if (enemy.board.playBoard[row, col].ContainsShip())
             {
                 enemy.board.playBoard[row, col].ship.TakeHit(position, this);
                 attackHit = true;
 
-                if (enemy.board.playBoard[row, col].ContainsShip())
+                // If the ship is sunk, remove it from the enemy fleet
+                if (enemy.board.playBoard[row, col].ship.IsSunk(enemy.board.playBoard))
                 {
-                    enemy.board.playBoard[row, col].ship.TakeHit(position, this);
-                    attackHit = true;
-                    if (enemy.board.playBoard[row, col].ship.IsSunk(enemy.board.playBoard))
-                    {
-                        enemy.board.fleet.Remove(enemy.board.playBoard[row, col].ship);
-                    }
+                    enemy.board.fleet.Remove(enemy.board.playBoard[row, col].ship);
                 }
             }
             else
             {
-                //cell does not contain ship
+                // Cell does not contain ship
             }
 
             return attackHit;
