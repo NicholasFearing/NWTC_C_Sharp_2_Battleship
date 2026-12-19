@@ -28,17 +28,7 @@ public class ScoreboardData
     public static List<ScoreboardData> Scores { get; private set; }
         = new List<ScoreboardData>();
 
-    /// <summary>
-    /// Default constructor.
-    /// Used when creating an empty player record.
-    /// </summary>
-    public ScoreboardData()
-    {
-    }
-
-
     /// Creates a new player with zero wins, zero losses, and no best game.
-
     public ScoreboardData(string playerName)
     {
         PlayerName = playerName;
@@ -96,7 +86,6 @@ public class ScoreboardData
 
 
     // Records a win and updates the player's best game. A lower shot count is considered a better score.
-
     public void RecordWin(int shotsFired)
     {
         // A standard Battleship game has 17 ship spaces.
@@ -118,7 +107,6 @@ public class ScoreboardData
 
 
     // Increases the player's losses by one.
-
     public void RecordLoss()
     {
         Losses++;
@@ -184,7 +172,6 @@ public class ScoreboardData
 
     // Reads saved player statistics from scores.txt.
     // Recreates the scoreboard list when the game starts.
-
     public static void LoadScores()
     {
         // Clear old records to prevent duplicates.

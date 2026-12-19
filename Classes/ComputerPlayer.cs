@@ -12,7 +12,6 @@ namespace Game_Battleship
     /// <summary>
     /// Represents CPU players; inherits from player class
     /// </summary>
-
     public class ComputerPlayer : Player
     {
         // Fields
